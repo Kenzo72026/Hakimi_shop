@@ -342,12 +342,26 @@
       modelError.hidden = false;
       modelBox.classList.remove("is-error"); void modelBox.offsetWidth; modelBox.classList.add("is-error");
       modelBox.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-      setTimeout(() => model.focus({ preventScroll: true }), reduce ? 0 : 450);
+      const firstCard = $(".mgrid.is-on .mcard", modelBox);
+      setTimeout(() => (firstCard || model).focus({ preventScroll: true }), reduce ? 0 : 450);
       return false;
     };
-    if (model) model.addEventListener("change", () => {
-      modelError.hidden = true; modelBox.classList.remove("is-error"); modelBox.classList.toggle("is-set", !!model.value);
-    });
+    // sélecteur moderne : générations en onglets, modèles en cartes
+    if (modelBox) {
+      const gens = $$(".gen", modelBox), panels = $$(".mgrid", modelBox), cards = $$(".mcard", modelBox), picked = $("#modelPicked");
+      gens.forEach((g) => g.addEventListener("click", () => {
+        gens.forEach((x) => { x.classList.toggle("is-on", x === g); x.setAttribute("aria-selected", String(x === g)); });
+        panels.forEach((pn) => { const on = pn.dataset.panel === g.dataset.gen; pn.hidden = !on; pn.classList.toggle("is-on", on); });
+        g.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
+      }));
+      cards.forEach((c) => c.addEventListener("click", () => {
+        model.value = c.dataset.model;
+        cards.forEach((x) => { x.classList.toggle("is-on", x === c); x.setAttribute("aria-pressed", String(x === c)); });
+        gens.forEach((g) => g.classList.toggle("has-pick", g.dataset.gen === c.parentElement.dataset.panel));
+        if (picked) { picked.textContent = c.dataset.model; picked.classList.remove("is-pop"); void picked.offsetWidth; picked.classList.add("is-pop"); }
+        modelError.hidden = true; modelBox.classList.remove("is-error"); modelBox.classList.add("is-set");
+      }));
+    }
     const target = () => {
       const r = current(); if (!r || !modelOk()) return null;
       const q = new URLSearchParams();

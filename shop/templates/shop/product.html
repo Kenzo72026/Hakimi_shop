@@ -64,16 +64,21 @@
           {% endif %}
           {% if product.needs_phone_model %}
           <div class="model" id="modele">
-            <label class="plans__title" for="phoneModel">Votre iPhone</label>
-            <div class="model__field">
-              <span class="model__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 5.5h3"/></svg></span>
-              <select id="phoneModel" name="modele" required aria-describedby="modelHelp">
-                <option value="" selected disabled>Choisissez votre modèle</option>
-                {% for group, names in iphone_models %}<optgroup label="{{ group }}">{% for m in names %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</optgroup>{% endfor %}
-              </select>
-              <span class="model__chev" aria-hidden="true">{% icon "chev" 16 %}</span>
+            <p class="plans__title">Votre iPhone : <span class="model__picked" id="modelPicked">à choisir</span></p>
+            <input type="hidden" id="phoneModel" name="modele" value="">
+            <div class="gens" role="tablist" aria-label="Génération d'iPhone">
+              {% for group, names in iphone_models %}<button type="button" class="gen{% if forloop.first %} is-on{% endif %}" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-gen="{{ forloop.counter0 }}">{{ group|cut:"iPhone " }}</button>{% endfor %}
             </div>
-            <p class="model__help" id="modelHelp">Coques disponibles pour tous les iPhone, de l'iPhone 7 à l'iPhone 17.</p>
+            {% for group, names in iphone_models %}
+            <div class="mgrid{% if forloop.first %} is-on{% endif %}" role="tabpanel" data-panel="{{ forloop.counter0 }}" aria-label="{{ group }}"{% if not forloop.first %} hidden{% endif %}>
+              {% for m in names %}<button type="button" class="mcard{% if 'Pro' in m %} mcard--pro{% endif %}{% if 'Max' in m or 'Plus' in m %} mcard--big{% endif %}{% if 'mini' in m or 'SE' in m or m == 'iPhone 8' or m == 'iPhone 7' %} mcard--small{% endif %}" data-model="{{ m }}" aria-pressed="false" style="--k:{{ forloop.counter0 }}">
+                <span class="mcard__phone" aria-hidden="true"><i></i></span>
+                <span class="mcard__name"><small>iPhone</small>{{ m|cut:"iPhone " }}</span>
+                <span class="mcard__ok" aria-hidden="true">{% icon "check" 12 "3" %}</span>
+              </button>{% endfor %}
+            </div>
+            {% endfor %}
+            <p class="model__help">Coques disponibles pour tous les iPhone, de l'iPhone 7 à l'iPhone 18.</p>
             <p class="model__error" id="modelError" role="alert" hidden>Choisissez le modèle de votre iPhone pour continuer.</p>
           </div>
           {% endif %}

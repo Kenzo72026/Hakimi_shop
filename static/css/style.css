@@ -1590,3 +1590,59 @@ main { position: relative; z-index: 1; }
   .nav__find { width: 44px; padding: 0; justify-content: center; }
   .nav__find span, .nav__find kbd { display: none; }
 }
+
+/* ---------------------------------------------------------------- coques : sélecteur d'iPhone (onglets + cartes) */
+.model .plans__title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.model__picked { color: rgba(255, 255, 255, .45); font-weight: 600; }
+.model.is-set .model__picked { color: var(--gold); }
+.model__picked.is-pop { display: inline-block; animation: namePop .5s var(--spring); }
+.gens { display: flex; gap: 6px; padding: 5px; margin: 2px 0 14px; border-radius: 16px; overflow-x: auto; scrollbar-width: none;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); scroll-snap-type: x proximity; }
+.gens::-webkit-scrollbar { display: none; }
+.gen { position: relative; flex: none; scroll-snap-align: center; height: 38px; padding: 0 16px; border-radius: 11px; white-space: nowrap;
+  color: rgba(255, 255, 255, .62); font-weight: 600; font-size: .88rem; transition: color .25s, background .3s, box-shadow .3s; }
+.gen:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.gen.is-on { color: var(--ink); background: #fff; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .7); }
+.gen.has-pick::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(10, 12, 22, .6); }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.mgrid.is-on .mcard { animation: cardIn .5s var(--ease) both; animation-delay: calc(var(--k) * 45ms); }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.mcard { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 10px; padding: 16px 10px 12px; border-radius: 18px; overflow: hidden; text-align: center;
+  color: #fff; background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); border: 1px solid rgba(255, 255, 255, .1);
+  transition: transform .4s var(--spring), border-color .3s, background .3s, box-shadow .4s; }
+.mcard::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; background: radial-gradient(90% 70% at 50% 0%, rgba(255, 196, 61, .28), transparent 70%); transition: opacity .4s; }
+.mcard:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .24); }
+.mcard:active { transform: scale(.96); }
+.mcard.is-on { border-color: var(--gold); background: linear-gradient(160deg, rgba(255, 196, 61, .16), rgba(255, 196, 61, .04)); box-shadow: 0 0 0 1px var(--gold), 0 18px 36px -18px rgba(255, 196, 61, .55); }
+.mcard.is-on::before { opacity: 1; }
+/* la silhouette : un petit iPhone vu de dos, avec son bloc photo */
+.mcard__phone { position: relative; width: 30px; height: 56px; border-radius: 9px; background: linear-gradient(160deg, #3a3f55, #171a28);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .28), 0 8px 16px -8px #000; transition: background .4s, transform .5s var(--spring); }
+.mcard--big .mcard__phone { width: 33px; height: 62px; border-radius: 10px; }
+.mcard--small .mcard__phone { width: 26px; height: 48px; border-radius: 7px; }
+.mcard__phone i { position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border-radius: 4px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.mcard__phone i::before, .mcard__phone i::after { content: ""; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #8d93ad; }
+.mcard__phone i::before { left: 2px; top: 2px; }
+.mcard__phone i::after { left: 2px; bottom: 2px; }
+.mcard--pro .mcard__phone i { width: 14px; height: 14px; }
+.mcard--pro .mcard__phone i::after { box-shadow: 5px -3px 0 #8d93ad; }
+.mcard--small .mcard__phone i { width: 8px; height: 8px; border-radius: 3px; }
+.mcard--small .mcard__phone i::after { display: none; }
+.mcard:hover .mcard__phone { transform: rotate(-8deg); }
+.mcard.is-on .mcard__phone { background: linear-gradient(160deg, #ffd66e, #e0a21a); transform: rotate(-8deg) scale(1.05); }
+.mcard.is-on .mcard__phone i { background: rgba(60, 40, 0, .4); }
+.mcard__name { display: grid; line-height: 1.15; font: 700 .95rem var(--display); letter-spacing: -.01em; }
+.mcard__name small { font: 500 .62rem var(--text); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.mcard__ok { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #1d1500;
+  opacity: 0; transform: scale(.4); transition: opacity .3s, transform .45s var(--spring); }
+.mcard.is-on .mcard__ok { opacity: 1; transform: none; }
+.model.is-error .gens, .model.is-error .mgrid.is-on { animation: shake .45s var(--ease); }
+.model.is-error .mcard { border-color: rgba(255, 107, 107, .6); }
+@media (max-width: 640px) {
+  .mgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mcard { padding: 14px 6px 10px; border-radius: 16px; }
+  .mcard__name { font-size: .84rem; }
+}
+.mgrid[hidden] { display: none; }
+.product__info, .product__grid > * { min-width: 0; }
+.model, .gens, .mgrid { max-width: 100%; }
