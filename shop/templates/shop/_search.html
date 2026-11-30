@@ -1,0 +1,7 @@
+{% load shop_tags %}<form class="search{% if big %} search--hero{% endif %}" action="{% url 'shop:search' %}" role="search" data-suggest>
+  <label class="sr-only" for="{{ sid }}Search">Rechercher un produit</label>
+  <span class="search__ico">{% icon "search" 20 %}</span>
+  <input id="{{ sid }}Search" type="search" name="q" placeholder="{% if big %}Netflix, Spotify, ChatGPT…{% else %}Quel abonnement cherchez-vous ?{% endif %}" value="{{ q|default:'' }}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="{{ sid }}Suggest" aria-autocomplete="list">
+  {% if big %}<button class="btn">Rechercher</button>{% endif %}
+  <ul class="suggest" id="{{ sid }}Suggest" role="listbox" hidden></ul>
+</form>

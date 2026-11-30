@@ -1,0 +1,164 @@
+{% load static shop_tags %}<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.classList.replace("no-js","js")</script>
+  <title>{% block title %}Hakimi Shop · abonnements premium à Djibouti{% endblock %}</title>
+  <meta name="description" content="{% block description %}Netflix, Spotify, Prime Video, ChatGPT, Claude, iCloud+ et plus, payés avec Waafi, MyCAC, D-Money ou Saba et activés le jour même. Hakimi Shop, Djibouti.{% endblock %}">
+  <meta name="theme-color" content="#0a0c16">
+  <meta property="og:site_name" content="Hakimi Shop">
+  <meta property="og:title" content="{% block og_title %}Hakimi Shop · tout ce que tu aimes, au même endroit{% endblock %}">
+  <meta property="og:description" content="Abonnements premium payés en mobile money à Djibouti.">
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.jpg' %}{% endblock %}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="{% static 'img/icon-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ ASSET_V }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  {% if announcements %}
+  <div class="ticker" aria-label="Offres en cours">
+    <div class="ticker__track">
+      {% for loop in "12" %}
+        {% for a in announcements %}
+          <a class="ticker__item" href="{% if a.product %}{{ a.product.get_absolute_url }}{% else %}{% url 'shop:home' %}{% endif %}"{% if forloop.parentloop.counter == 2 %} aria-hidden="true" tabindex="-1"{% endif %}><span aria-hidden="true">{{ a.emoji }}</span>{{ a.text }}</a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% with here=request.resolver_match.url_name %}
+  <header class="nav" id="nav">
+    <div class="wrap nav__bar">
+      <a class="brand" href="{% url 'shop:home' %}" aria-label="Hakimi Shop, accueil">
+        <img src="{% static 'img/logo-96.webp' %}" alt="" width="46" height="46">
+        <span class="brand__name">Hakimi<small>SHOP</small></span>
+      </a>
+      <nav class="nav__links" aria-label="Navigation principale">
+        {% for c in nav_categories %}
+          <a href="{{ c.get_absolute_url }}"{% if category.slug == c.slug or product.category.slug == c.slug %} aria-current="page"{% endif %}>{{ c.name }}</a>
+        {% endfor %}
+        <a href="{% url 'shop:track' %}"{% if here == 'track' %} aria-current="page"{% endif %}>Suivre ma commande</a>
+        <a href="{% url 'shop:custom_request' %}"{% if here == 'custom_request' %} aria-current="page"{% endif %} data-wide>Demander un produit</a>
+      </nav>
+      <div class="nav__tools">
+        <button class="nav__find" type="button" data-open-finder aria-label="Rechercher un produit">{% icon "search" 18 %}<span>Rechercher</span><kbd>Ctrl K</kbd></button>
+        <a class="nav__icon" href="{% url 'shop:my_orders' %}" aria-label="Mes commandes" title="Mes commandes">{% icon "box" %}</a>
+        {% if user.is_staff %}<a class="nav__icon" href="{% url 'shop:manage' %}" aria-label="Gestion des commandes" title="Gestion">{% icon "gear" %}<span class="pulse-badge" data-pulse hidden></span></a>{% endif %}
+        <div class="nav__user">
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'shop:logout' %}">{% csrf_token %}<button class="btn btn--sm" title="Connecté : {{ user.first_name|default:user.username }}">Se déconnecter</button></form>
+          {% else %}
+            <a class="btn btn--sm" href="{% url 'shop:login' %}">{% icon "user" 16 %}Se connecter</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" id="tabbar" aria-label="Navigation">
+    <a href="{% url 'shop:home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>{% icon "home" 22 %}<span>Accueil</span></a>
+    <a href="{% url 'shop:category' 'abonnements' %}"{% if category.slug == 'abonnements' or product.category.slug == 'abonnements' %} aria-current="page"{% endif %}>{% icon "crown" 22 %}<span>Abonnements</span></a>
+    <button type="button" data-open-finder>{% icon "search" 22 %}<span>Rechercher</span></button>
+    {% if user.is_staff %}
+    <a href="{% url 'shop:manage' %}"{% if here == 'manage' or here == 'manage_order' %} aria-current="page"{% endif %}>{% icon "gear" 22 %}<span>Gestion</span><span class="pulse-badge" data-pulse hidden></span></a>
+    {% else %}
+    <a href="{% url 'shop:my_orders' %}"{% if here == 'my_orders' or here == 'order_done' or here == 'track' %} aria-current="page"{% endif %}>{% icon "box" 22 %}<span>Commandes</span></a>
+    {% endif %}
+    <a class="tabbar__wa" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop'|urlencode }}" target="_blank" rel="noopener">{% icon "whatsapp" 22 %}<span>WhatsApp</span></a>
+  </nav>
+  {% endwith %}
+
+  {% if messages %}
+  <div class="toasts" role="status">
+    {% for m in messages %}<div class="toast toast--{{ m.tags }}">{{ m }}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer tone-dark" style="isolation:isolate">
+    {% include "shop/_photo.html" with name="smoke" %}
+    <div class="wrap">
+      <div class="footer__top">
+        <div class="footer__brand">
+          <a class="brand" href="{% url 'shop:home' %}"><img src="{% static 'img/logo-96.webp' %}" alt="" width="52" height="52" loading="lazy"><span class="brand__name">Hakimi<small>SHOP</small></span></a>
+          <p>Tout ce que tu aimes, au même endroit. Abonnements premium payés en mobile money, depuis Djibouti.</p>
+          <a class="btn btn--wa footer__wa" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop'|urlencode }}" target="_blank" rel="noopener">{% icon "whatsapp" 18 %}Écrire sur WhatsApp</a>
+        </div>
+        <div class="footer__col">
+          <h2 class="footer__h">Boutique</h2>
+          {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}
+          <a href="{% url 'shop:custom_request' %}">Demander un produit</a>
+        </div>
+        <div class="footer__col">
+          <h2 class="footer__h">Vos commandes</h2>
+          <a href="{% url 'shop:my_orders' %}">Mes commandes</a>
+          <a href="{% url 'shop:track' %}">Suivre une commande</a>
+          {% if not user.is_authenticated %}<a href="{% url 'shop:signup' %}">Créer un compte</a>{% endif %}
+        </div>
+        <div class="footer__col">
+          <h2 class="footer__h">Nous joindre</h2>
+          <a href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}" target="_blank" rel="noopener">WhatsApp {{ SHOP_PHONE_DISPLAY }}</a>
+          <a href="https://www.snapchat.com/add/{{ SHOP_SNAPCHAT }}" target="_blank" rel="noopener">Snapchat {{ SHOP_SNAPCHAT }}</a>
+          <a href="mailto:{{ SHOP_EMAIL }}">{{ SHOP_EMAIL }}</a>
+        </div>
+      </div>
+      {% if pay_methods %}
+      <div class="footer__pay" aria-label="Moyens de paiement acceptés">
+        <span>Paiement accepté</span>
+        {% for m in pay_methods %}<span class="paylogo" title="{{ m.name }}"><img src="{{ m.logo_url }}" alt="{{ m.name }}" loading="lazy" width="42" height="42"></span>{% endfor %}
+      </div>
+      {% endif %}
+      <p class="footer__giant" aria-hidden="true">Hakimi Shop</p>
+      <div class="footer__bottom">
+        <span>© {% now "Y" %} Hakimi Shop, Djibouti</span>
+        <a href="{% url 'shop:welcome' %}">Revoir l'accueil animé</a>
+      </div>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page">{% icon "up" 20 "2.4" %}</button>
+  <a class="wa-float" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop'|urlencode }}" target="_blank" rel="noopener" aria-label="Écrire à Hakimi Shop sur WhatsApp">{% icon "whatsapp" 30 %}</a>
+
+  <div class="finder" id="finder" hidden role="dialog" aria-modal="true" aria-label="Rechercher un produit">
+    <div class="finder__veil" data-close-finder></div>
+    <div class="finder__box">
+      {% include "shop/_search.html" with sid="finder" %}
+      <button class="finder__close" type="button" data-close-finder aria-label="Fermer la recherche">{% icon "close" %}</button>
+      {% if ad_products %}
+      <div class="finder__quick" aria-label="Recherches fréquentes">
+        {% for p in ad_products|slice:":6" %}<a class="chip" href="{{ p.get_absolute_url }}" style="--accent:{{ p.color }}"><span class="chip__dot" aria-hidden="true"></span>{{ p.name }}</a>{% endfor %}
+      </div>
+      {% endif %}
+      <p class="finder__hint"><b>↑ ↓</b> pour choisir, <b>Entrée</b> pour ouvrir, <b>Échap</b> pour fermer.</p>
+    </div>
+  </div>
+
+  {% if ad_products and not user.is_staff %}
+  <aside class="promo-pop" id="promoPop" aria-live="polite" aria-label="Offre à découvrir">
+    <a class="promo-pop__link" href="#"><img alt="" src="" width="56" height="84"><span class="promo-pop__txt"><small>Offre du moment</small><strong></strong><span></span></span></a>
+    <button class="promo-pop__close" type="button" aria-label="Ne plus afficher ces offres">×</button>
+    <span class="promo-pop__timer" aria-hidden="true"></span>
+  </aside>
+  {{ promo_data|json_script:"promoData" }}
+  {% endif %}
+
+  <script>window.HK = {pulseUrl: {% if user.is_staff %}"{% url 'shop:manage_pulse' %}"{% else %}null{% endif %}, suggestUrl: "{% url 'shop:suggest' %}", requestUrl: "{% url 'shop:custom_request' %}"};</script>
+  <script src="{% static 'js/app.js' %}?v={{ ASSET_V }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,193 @@
+"""Remplit la base avec les rubriques, abonnements, tarifs et moyens de paiement.
+
+Usage :  python manage.py seed_shop           ajoute seulement ce qui manque
+         python manage.py seed_shop --reset   remet aussi les prix et textes d'origine
+
+Sans --reset, les modifications faites dans l'admin (prix, numéros…) ne sont jamais écrasées.
+"""
+from django.core.management.base import BaseCommand
+
+from shop.models import Announcement, Category, PaymentMethod, Plan, Product
+
+P = "img/posters/"
+
+CATEGORIES = [
+    dict(slug="abonnements", name="Abonnements", icon="👑", order=1,
+         tagline="Streaming, musique, IA, VPN, sport : tout au même endroit",
+         description="Netflix, Spotify, Prime Video, ChatGPT, Claude, iCloud+ et bien d'autres, activés le jour même.",
+         cover_static=P + "abonnements-2.jpg", color_from="#1d4ed8", color_to="#f5c542"),
+    dict(slug="coques", name="Coques de téléphone", icon="🛡️", order=2,
+         tagline="Protégez votre téléphone avec style",
+         description="Coques, verres trempés et protections pour iPhone, Samsung, Xiaomi…",
+         cover_static="", color_from="#7c3aed", color_to="#ec4899"),
+]
+
+# (slug, name, tagline, poster, color, color2, badge, featured, features, plans[(label, period, price, old, highlight, details)], extra)
+SUBS = [
+    ("netflix-premium", "Netflix Premium", "La qualité au sommet du divertissement !", "netflix.jpg", "#e50914", "#1a0204", "Populaire", True,
+     ["Accès illimité à des milliers de films et séries", "Qualité HD / Full HD", "Profils multiples pour toute la famille", "Téléchargement pour regarder hors ligne", "Films • Séries • Animés • Documentaires"],
+     [("Mensuel", "mois", 700, None, True, "")], {}),
+    ("prime-video", "Prime Video", "Vos films, vos séries, vos émotions, à tout moment !", "prime-video.jpg", "#00a8e1", "#04121c", "", True,
+     ["Accès illimité à des milliers de films et séries", "Qualité vidéo HD / Full HD / 4K", "Téléchargement hors ligne", "Plusieurs profils (jusqu'à 6)", "Compatible sur tous vos appareils", "Nouveautés chaque mois"],
+     [("Mensuel", "mois", 800, None, True, "")], {}),
+    ("crunchyroll", "Crunchyroll", "Le plus grand univers d'animé à portée de main !", "crunchyroll.jpg", "#f47521", "#1a0c02", "Animé", True,
+     ["Ton profil personnel — sans partage", "Accès à tous les animés", "Qualité HD / Full HD", "Sans publicité", "Téléchargement hors ligne", "Jusqu'à 4 appareils"],
+     [("Mensuel", "mois", 800, None, True, "")], {}),
+    ("spotify-premium", "Spotify Premium", "Écoutez toute votre musique sans publicité !", "spotify.jpg", "#1db954", "#03140a", "Top vente", True,
+     ["Musique sans publicité", "Podcasts exclusifs", "Téléchargement hors ligne", "Écoutez partout sur tous vos appareils", "Playlists personnalisées"],
+     [("Compte Personnel", "mois", 950, None, False, "Pour 1 personne\nCompte 100% stable\nQualité sonore Premium"),
+      ("Compte Duo", "mois", 1700, None, True, "Pour 2 personnes\n2 comptes indépendants\nIdéal pour couple / amis"),
+      ("Compte Famille", "mois", 2500, None, False, "Jusqu'à 6 comptes\nIdéal pour famille / groupe")], {}),
+    ("apple-music", "Apple Music", "Des millions de morceaux. Partout. Toujours avec vous.", "apple-music.jpg", "#fa2d48", "#1a0208", "Promo", True,
+     ["Plus de 100 millions de morceaux", "Audio spatial avec Dolby Atmos", "Téléchargement hors ligne", "Playlists et recommandations personnalisées", "Compatible iPhone, iPad, Mac, Android, PC", "Sans publicité"],
+     [("Individuel", "mois", 3500, None, True, "Compte personnel\n100% légal et sécurisé")],
+     {"poster2_static": P + "apple-music-promo.jpg",
+      "promo_text": "Première fois sur Apple Music ? Les 3 500 FDJ vous donnent 4 mois d'abonnement (3 mois offerts) !"}),
+    ("apple-one", "Apple One", "Tous vos services Apple en un seul pack !", "apple-one.jpg", "#a855f7", "#0f0520", "Pack", True,
+     ["Apple Music — 100 millions de morceaux", "Apple TV+ — séries et films Apple Originals", "Apple Arcade — plus de 200 jeux sans publicité", "iCloud+ — 50 Go de stockage sécurisé", "Compatible iPhone, iPad, Mac, Apple TV"],
+     [("Individuel", "mois", 5000, None, True, "")], {}),
+    ("icloud-plus", "iCloud+", "Plus de stockage pour une vie sans limite !", "icloud.jpg", "#3b82f6", "#020a1c", "", True,
+     ["Sauvegarde des photos", "Stockage de fichiers", "Synchronisation sur tous vos appareils", "Confidentialité garantie", "Partage familial jusqu'à 5 membres"],
+     [("50 Go", "2mois", 1700, None, False, "Idéal pour vos photos et fichiers\nParfait pour un usage personnel"),
+      ("200 Go", "mois", 2000, None, False, "Plus d'espace pour photos et vidéos\nIdéal pour toute la famille"),
+      ("2 To", "mois", 3500, None, True, "Parfait pour les familles\nBeaucoup d'espace à partager"),
+      ("6 To", "mois", 8700, None, False, "Idéal pour les créateurs de contenu\nPartage familial jusqu'à 5 membres"),
+      ("12 To", "mois", 18000, None, False, "Le plus généreux\nPour professionnels et familles")], {}),
+    ("snapchat-plus", "Snapchat+", "Plus de fun, plus d'options… Découvrez un nouveau monde !", "snapchat.jpg", "#fffc00", "#1a1a00", "", True,
+     ["Stories exclusives", "Thèmes personnalisés", "Badge Snapchat+", "Voir qui vous re-regarde", "Snap Map améliorée", "Icône d'app personnalisée"],
+     [("Bimestriel", "2mois", 750, None, False, "Économisez plus !"),
+      ("Annuel", "an", 2000, None, True, "Meilleur choix !")], {}),
+    ("chatgpt", "ChatGPT Go & Plus", "L'IA qui simplifie votre quotidien !", "chatgpt.jpg", "#10a37f", "#02140f", "IA", True,
+     ["Études, travail, création, productivité, programmation", "Posez des questions, créez des images", "Analysez des fichiers, rédigez du contenu"],
+     [("ChatGPT Go", "mois", 1500, None, False, "L'essentiel à prix abordable\nRéponses rapides et fiables\nCréation et analyse de fichiers\nCréation d'images (limité)"),
+      ("ChatGPT Plus", "mois", 4000, None, True, "Plus de puissance, plus de possibilités\nRaisonnement avancé\nPlus de messages et d'envois de fichiers\nMémoire étendue\nMode agent avec recherche approfondie")], {}),
+    ("claude-pro", "Claude Pro", "L'IA qui travaille vraiment pour vous !", "claude-pro.jpg", "#f97316", "#1a0a02", "IA", True,
+     ["Conversation intelligente", "Analyse de documents longs (PDF, DOC…)", "Aide au code et à la programmation", "Accès à Claude Code", "Limites d'utilisation plus élevées", "Disponible sur tous vos appareils"],
+     [("Mensuel", "mois", 4000, None, False, "Toutes les fonctionnalités Pro\nAnnulation à tout moment"),
+      ("Annuel", "an", 39000, None, True, "Plus économique\nSupport prioritaire\nIdéal pour un usage intensif")], {}),
+    ("mbc-shahid", "MBC Shahid", "Le meilleur du divertissement arabe et international", "shahid.jpg", "#2563eb", "#020617", "", True,
+     ["Séries exclusives et originales", "Films blockbusters", "Sports et TV en direct", "Sur tous vos appareils", "Qualité HD / 4K"],
+     [("Mensuel", "mois", 1000, None, True, "")], {}),
+    ("fotmob-plus", "FotMob+", "Tout le football. Partout. Tout le temps.", "fotmob.jpg", "#22c55e", "#021407", "Foot", True,
+     ["Expérience sans publicité", "Statistiques avancées", "Alertes personnalisées", "Couverture complète : toutes les ligues", "iOS, Android, tablette, web, Apple Watch"],
+     [("Annuel", "an", 1500, None, True, "Économisez plus, profitez toute l'année !")], {}),
+    ("capcut-ultra", "CapCut Ultra", "Libérez votre créativité, sans limites !", "capcut.jpg", "#8b5cf6", "#0a0520", "-20%", True,
+     ["8645 crédits mensuels", "Toutes les fonctionnalités d'édition et de création IA", "Effets et modèles premium", "Sans filigrane", "Exportation en 4K"],
+     [("Mensuel", "mois", 8000, 10000, True, "")], {}),
+    ("tarteel-premium", "Tarteel Premium", "Mémorisez plus, apprenez mieux !", "tarteel.jpg", "#10b981", "#021a10", "", True,
+     ["Cacher les versets", "Détection d'erreurs instantanée", "Erreurs de tashkeel et de tajweed", "Historique et fréquence des erreurs", "Réécouter les erreurs"],
+     [("Mensuel", "mois", 3000, None, False, "Annulation à tout moment"),
+      ("Annuel", "an", 21000, None, True, "Meilleur prix, plus d'économies")], {}),
+    ("vpn-premium", "VPN Premium", "Sécurité • Liberté • Sans limites", "vpn.jpg", "#06b6d4", "#021018", "", True,
+     ["NordVPN, ExpressVPN, Surfshark, CyberGhost, Proton VPN", "Windscribe, IPVanish, PIA, Hotspot Shield, TunnelBear", "Naviguez en toute sécurité", "Protégez votre vie privée", "Connexion rapide et stable"],
+     [], {"price_on_request": True}),
+]
+
+COQUES = [
+    ("coque-iphone-silicone", "Coque iPhone silicone", "Douce, fine et colorée", "🍎", "#f43f5e", "#1a0208"),
+    ("coque-samsung-antichoc", "Coque Samsung antichoc", "Protection renforcée des coins", "🛡️", "#6366f1", "#05051a"),
+    ("coque-magsafe-transparente", "Coque MagSafe transparente", "Compatible chargeurs magnétiques", "🧲", "#38bdf8", "#021018"),
+    ("verre-trempe", "Verre trempé", "Protection d'écran 9H", "💎", "#a3e635", "#0a1402"),
+    ("coque-personnalisee", "Coque personnalisée", "Votre photo ou votre nom sur la coque", "🎨", "#f59e0b", "#1a1002"),
+]
+
+REMOVED = [
+    "disney-plus", "apple-tv-plus", "microsoft-365", "tidal", "xbox-game-pass", "playstation-plus", "canva-pro",
+    "youtube-premium", "iphone", "samsung-galaxy", "xiaomi-redmi", "ecouteurs", "chargeurs", "montres-connectees",
+]
+
+PAYMENTS = [
+    ("waafi", "Waafi", "Paiement mobile", "pay/waafi.jpg", "#3fae2a"),
+    ("mycac", "MyCAC Retail", "Paiement officiel", "pay/mycac.jpg", "#1e3a8a"),
+    ("d-money", "D-Money", "Transfert d'argent", "pay/dmoney.jpg", "#f5b800"),
+    ("saba-wallet", "Saba Wallet", "Portefeuille mobile", "pay/saba-wallet.jpg", "#d89b1d"),
+    ("saba-mobily", "Saba Mobily", "Paiement mobile", "pay/saba-mobily.jpg", "#14808f"),
+]
+
+ANNOUNCEMENTS = [
+    ("🔥", "Netflix Premium à seulement 700 FDJ / mois !", "netflix-premium"),
+    ("🎵", "Spotify Premium dès 950 FDJ — Duo & Famille dispo", "spotify-premium"),
+    ("🎁", "Apple Music : 3 500 FDJ = 4 mois pour une première inscription", "apple-music"),
+    ("🤖", "ChatGPT Go 1 500 FDJ • ChatGPT Plus 4 000 FDJ", "chatgpt"),
+    ("✨", "Claude Pro : 39 000 FDJ l'année — économisez plus !", "claude-pro"),
+    ("🍿", "Prime Video & Crunchyroll à 800 FDJ / mois", "prime-video"),
+    ("⚽", "FotMob+ toute l'année pour 1 500 FDJ", "fotmob-plus"),
+    ("👻", "Snapchat+ : 2 000 FDJ l'année seulement", "snapchat-plus"),
+    ("💎", "CapCut Ultra 8 000 FDJ au lieu de 10 000 FDJ", "capcut-ultra"),
+    ("⚡", "Activation rapide • Service client 24h/24 - 7j/7", None),
+]
+
+
+class Command(BaseCommand):
+    help = "Crée le catalogue Hakimi Shop (sans écraser les modifications de l'admin)"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--reset", action="store_true", help="Remet les valeurs d'origine")
+
+    def handle(self, *args, **opts):
+        reset = opts["reset"]
+
+        def put(model, defaults, **lookup):
+            if reset:
+                return model.objects.update_or_create(defaults=defaults, **lookup)
+            return model.objects.get_or_create(defaults=defaults, **lookup)
+
+        cats = {}
+        for c in CATEGORIES:
+            slug = c.pop("slug")
+            cats[slug], _ = put(Category, c, slug=slug)
+            c["slug"] = slug
+
+        for i, (slug, name, tagline, poster, color, color2, badge, featured, features, plans, extra) in enumerate(SUBS):
+            prod, created = put(
+                Product,
+                slug=slug,
+                defaults=dict(
+                    category=cats["abonnements"], name=name, tagline=tagline, poster_static=P + poster,
+                    color=color, color2=color2, badge=badge, is_featured=featured, order=i,
+                    features="\n".join(features), **extra,
+                ),
+            )
+            if not (created or reset):
+                continue  # produit existant : on ne touche pas à ses tarifs
+            for j, (label, period, price, old, hl, details) in enumerate(plans):
+                put(
+                    Plan, product=prod, label=label,
+                    defaults=dict(period=period, price=price, old_price=old, highlight=hl, details=details, order=j),
+                )
+
+        def simple(items, cat, start):
+            for i, (slug, name, tagline, icon, color, color2) in enumerate(items):
+                put(
+                    Product,
+                    slug=slug,
+                    defaults=dict(category=cats[cat], name=name, tagline=tagline, icon=icon, color=color, color2=color2,
+                                  price_on_request=True, order=start + i),
+                )
+
+        simple(COQUES, "coques", 0)
+
+        # retirés du catalogue : appareils mobiles et abonnements sans affiche
+        Product.objects.filter(slug__in=REMOVED).delete()
+        Category.objects.filter(slug="appareils").delete()
+
+        for i, (slug, name, sub, logo, color) in enumerate(PAYMENTS):
+            put(
+                PaymentMethod,
+                slug=slug,
+                defaults=dict(name=name, subtitle=sub, logo_static="img/" + logo, color=color, order=i,
+                              merchant_number="77 17 19 23", account_name="Hakimi Shop"),
+            )
+
+        if reset:
+            Announcement.objects.all().delete()
+        for i, (emoji, text, pslug) in enumerate(ANNOUNCEMENTS):
+            if Announcement.objects.filter(text=text).exists():
+                continue
+            Announcement.objects.create(emoji=emoji, text=text, order=i,
+                                        product=Product.objects.filter(slug=pslug).first() if pslug else None)
+
+        self.stdout.write(self.style.SUCCESS(
+            f"OK : {Category.objects.count()} rubriques, {Product.objects.count()} produits, "
+            f"{Plan.objects.count()} tarifs, {PaymentMethod.objects.count()} moyens de paiement."
+        ))

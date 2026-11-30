@@ -1,0 +1,13 @@
+{% load shop_tags %}<aside class="summary" data-reveal="right" aria-label="Votre commande" style="--accent:{{ product.color }}">
+  <div class="summary__head">
+    <span class="summary__thumb">{% if product.poster_url %}<img src="{{ product.thumb_url }}" alt="" width="64" height="96">{% endif %}</span>
+    <span><b>{{ product.name }}</b><small>{{ plan.label }}, {{ plan.get_period_display }}</small></span>
+  </div>
+  <div class="summary__rows">
+    <div class="summary__row"><span>Offre</span><b>{{ plan.label }}</b></div>
+    <div class="summary__row"><span>Durée</span><b>{{ plan.get_period_display|capfirst }}</b></div>
+    {% if method %}<div class="summary__row"><span>Paiement</span><b>{{ method.name }}</b></div>{% endif %}
+  </div>
+  <div class="summary__total"><span>Prix</span><b>{{ plan.price|fdj }} FDJ</b></div>
+  <a class="summary__edit" href="{{ product.get_absolute_url }}">Changer d'offre</a>
+</aside>

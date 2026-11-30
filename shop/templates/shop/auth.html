@@ -1,0 +1,39 @@
+{% extends "shop/base.html" %}
+{% load static shop_tags %}
+{% block title %}{% if mode == "signup" %}Créer un compte{% else %}Se connecter{% endif %} · Hakimi Shop{% endblock %}
+{% block content %}
+<section class="page tone-light"><div class="wrap auth">
+  <div>
+    <div class="auth__art" data-reveal="scale">
+      {% include "shop/_photo.html" with name="u-musique" tone="duo" eager=True %}
+      <img src="{% static 'img/logo-720.webp' %}" alt="Hakimi Shop" width="360" height="360">
+      <p class="auth__quote"><b>Tout ce que tu aimes</b><span>Netflix, Spotify, ChatGPT et bien d'autres, payés en mobile money.</span></p>
+    </div>
+  </div>
+  <form class="form" data-reveal="right" method="post">
+    {% csrf_token %}
+    <h1 class="title">{% if mode == "signup" %}Créer un compte{% else %}Content de vous revoir{% endif %}</h1>
+    {% if mode == "signup" %}
+    <ul class="auth__perks">
+      <li>{% icon "check" 18 "3" %}Vos commandes sur tous vos téléphones</li>
+      <li>{% icon "check" 18 "3" %}Vos coordonnées déjà remplies à la commande</li>
+      <li>{% icon "check" 18 "3" %}Facultatif : vous pouvez commander sans compte</li>
+    </ul>
+    {% else %}
+    <p class="form__lead" style="margin-top:0">Connectez-vous pour retrouver toutes vos commandes.</p>
+    {% endif %}
+    {% if form.non_field_errors %}<div class="form__error" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    {% for field in form %}
+      <div class="field{% if field.errors %} has-error{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">facultatif</span>{% endif %}</label>{{ field }}
+        {% for e in field.errors %}<small class="field__err">{{ e }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="btn btn--lg btn--block">{% if mode == "signup" %}Créer mon compte{% else %}Se connecter{% endif %}</button>
+    <p class="form__foot">
+      {% if mode == "signup" %}Déjà un compte ? <a href="{% url 'shop:login' %}">Se connecter</a>{% else %}Pas encore de compte ? <a href="{% url 'shop:signup' %}">Créer un compte</a>{% endif %}
+    </p>
+  </form>
+</div></section>
+{% endblock %}

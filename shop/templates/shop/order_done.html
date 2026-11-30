@@ -1,0 +1,79 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Commande {{ order.reference }} · Hakimi Shop{% endblock %}
+{% block content %}
+{% if just_ordered %}<div class="confetti" id="confetti" aria-hidden="true"></div>{% endif %}
+{% include "shop/_band.html" with photo="how" steps=3 %}
+<section class="checkout tone-light sheet after-band">
+  <div class="wrap">
+
+    <div class="done">
+      <div class="done__intro">
+        {% if just_ordered %}
+          <span class="done__check" aria-hidden="true"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h1 class="split">Commande prête{% if order.customer_name %}, {{ order.customer_name }}{% endif %} !</h1>
+          <p data-reveal style="--i:3">Votre commande part maintenant sur le WhatsApp de Hakimi Shop, déjà écrite. Appuyez sur « Envoyer » : on vous répond avec les instructions pour payer.</p>
+          <div class="wa-send" id="waSend" data-href="{{ admin_wa }}" data-ref="{{ order.reference }}" role="status">
+            <span class="wa-send__ring" aria-hidden="true"><svg viewBox="0 0 48 48" width="56" height="56"><circle cx="24" cy="24" r="21"/></svg>{% icon "whatsapp" 24 %}</span>
+            <span class="wa-send__txt"><b>Ouverture de WhatsApp…</b><small>Le message avec votre commande est déjà écrit.</small></span>
+            <button type="button" class="wa-send__stay" id="waStay">Rester ici</button>
+          </div>
+        {% else %}
+          <h1 class="split">Commande {{ order.reference }}</h1>
+          <p data-reveal style="--i:2">Le reçu se met à jour tout seul quand on traite votre commande.</p>
+        {% endif %}
+        <a class="btn btn--wa btn--lg done__wa magnetic" data-reveal style="--i:4" href="{{ admin_wa }}" target="_blank" rel="noopener">{% icon "whatsapp" 20 %}{% if just_ordered %}Envoyer ma commande sur WhatsApp{% else %}Renvoyer sur WhatsApp{% endif %}</a>
+        <details class="wa-preview" data-reveal style="--i:5"{% if just_ordered %} open{% endif %}>
+          <summary>Le message envoyé à Hakimi Shop</summary>
+          <div class="wa-bubble">{{ admin_message|linebreaksbr }}<span class="wa-bubble__time">{% now "H:i" %} ✓✓</span></div>
+        </details>
+        <div class="done__actions" data-reveal style="--i:5">
+          <a class="btn btn--ghost" href="{% url 'shop:my_orders' %}">Mes commandes</a>
+          <a class="btn btn--ghost" href="{% url 'shop:home' %}">Continuer mes achats</a>
+        </div>
+      </div>
+
+      <div class="printer{% if just_ordered %} is-printing{% endif %}">
+        <div class="printer__slot" aria-hidden="true"></div>
+        <article class="receipt" id="receipt" data-status-url="{% url 'shop:order_status' order.reference %}" data-status="{{ order.status }}" aria-label="Reçu de commande">
+          <header class="receipt__brand">
+            <b>HAKIMI SHOP</b>
+            <span>Djibouti, {{ SHOP_PHONE_DISPLAY }}</span>
+          </header>
+          <div class="receipt__ref">
+            <span>Référence</span>
+            <b>{{ order.reference }}</b>
+            <button type="button" class="copy" data-copy="{{ order.reference }}">{% icon "copy" 15 %}Copier</button>
+          </div>
+          <dl class="receipt__lines">
+            <div><dt>Date</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
+            <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
+            <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
+            <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}</dd></div>
+            {% if order.customer_name or order.customer_phone %}<div><dt>Client</dt><dd>{{ order.customer_name }}{% if order.customer_name and order.customer_phone %}, {% endif %}{{ order.customer_phone }}</dd></div>{% endif %}
+          </dl>
+          <div class="receipt__total"><span>Total</span><b>{{ order.amount|fdj }} FDJ</b></div>
+
+          <ol class="track" aria-label="Suivi">
+            <li class="{% if order.status_step >= 1 %}is-on{% endif %}" data-step="1"><b>Commande envoyée</b><small>Sur le WhatsApp de Hakimi Shop</small></li>
+            <li class="{% if order.status_step >= 2 %}is-on{% endif %}" data-step="2"><b>Paiement reçu</b><small>Réglé avec Hakimi Shop sur WhatsApp</small></li>
+            <li class="{% if order.status_step >= 3 %}is-on{% endif %}" data-step="3"><b>Abonnement activé</b><small>Vous êtes prévenu sur WhatsApp</small></li>
+          </ol>
+
+          <p class="receipt__status" id="statusLine" role="status">
+            Statut : <b id="statusLabel" class="status status--{{ order.status }}">{{ order.get_status_display }}</b>
+            {% if order.status == "pending" %}<small>Cette page se met à jour toute seule.</small>{% endif %}
+          </p>
+          <div class="receipt__note" id="statusNote" {% if not order.admin_note or order.status == "pending" %}hidden{% endif %}>
+            <span>Message de Hakimi Shop</span><p id="statusNoteText">{{ order.admin_note|linebreaksbr }}</p>
+          </div>
+          <span class="stamp stamp--{{ order.status }}" id="stamp" aria-hidden="true">{% if order.status == "delivered" %}Activé{% elif order.status == "confirmed" %}Payé{% elif order.status == "rejected" %}Refusé{% else %}Reçu{% endif %}</span>
+          {% if order.status == "rejected" %}
+            <p class="receipt__warn">Le paiement n'a pas pu être vérifié. Écrivez-nous sur WhatsApp avec votre référence.</p>
+          {% endif %}
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

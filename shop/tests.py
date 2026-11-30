@@ -1,0 +1,178 @@
+import io
+import shutil
+import tempfile
+
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from PIL import Image
+
+from . import notifications
+from .models import Order, PaymentMethod, Plan, Product
+from .utils import normalize_phone
+
+TMP = tempfile.mkdtemp()
+
+
+def png(name="capture.png", size=(40, 60), exif_gps=False):
+    buf = io.BytesIO()
+    Image.new("RGB", size, (200, 30, 30)).save(buf, "PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+@override_settings(PRIVATE_MEDIA_ROOT=TMP, MEDIA_ROOT=TMP)
+class ShopTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_shop", stdout=io.StringIO())
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TMP, ignore_errors=True)
+
+    def setUp(self):
+        cache.clear()
+        self.plan = Plan.objects.get(product__slug="spotify-premium", label="Compte Duo")
+        self.method = PaymentMethod.objects.get(slug="waafi")
+
+    def place_order(self, method=None):
+        """Le client touche un moyen de paiement : la commande part sur WhatsApp."""
+        url = reverse("shop:checkout_send", args=[self.plan.id, (method or self.method).slug])
+        return self.client.post(url)
+
+    # ------------------------------------------------------------ catalogue
+    def test_seed_is_idempotent_and_keeps_admin_edits(self):
+        before = (Product.objects.count(), Plan.objects.count())
+        Plan.objects.filter(product__slug="netflix-premium").update(price=750)
+        call_command("seed_shop", stdout=io.StringIO())
+        self.assertEqual(before, (Product.objects.count(), Plan.objects.count()))
+        self.assertEqual(Plan.objects.get(product__slug="netflix-premium").price, 750)
+        call_command("seed_shop", "--reset", stdout=io.StringIO())
+        self.assertEqual(Plan.objects.get(product__slug="netflix-premium").price, 700)
+
+    def test_public_pages_render(self):
+        for url in ["/", "/rubrique/abonnements/", "/rubrique/coques/", "/produit/netflix-premium/",
+                    "/produit/verre-trempe/", "/recherche/?q=spot", "/demande-speciale/", "/suivi/",
+                    "/mes-commandes/", "/connexion/", "/inscription/", "/robots.txt", "/sitemap.xml"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_removed_products_are_gone(self):
+        self.assertEqual(self.client.get("/rubrique/appareils/").status_code, 404)
+        self.assertEqual(self.client.get("/produit/disney-plus/").status_code, 404)
+        self.assertFalse(Product.objects.filter(category__slug="abonnements", poster_static="").exists())
+
+    def test_prices_shown_from_posters(self):
+        r = self.client.get("/produit/spotify-premium/")
+        for price in ["950", "1 700", "2 500"]:
+            self.assertContains(r, price)
+
+    def test_yearly_savings_computed(self):
+        claude_year = Plan.objects.get(product__slug="claude-pro", label="Annuel")
+        self.assertEqual(claude_year.savings, 19)  # 39000 vs 12 x 4000
+        self.assertEqual(claude_year.per_month, 3250)
+        icloud = Plan.objects.get(product__slug="icloud-plus", label="200 Go")
+        self.assertIsNone(icloud.savings)  # forfaits différents : pas de comparaison
+
+    # ------------------------------------------------------------ commande (envoyée sur WhatsApp)
+    def test_method_page_sends_order_to_whatsapp(self):
+        r = self.client.get(reverse("shop:checkout_method", args=[self.plan.id]))
+        self.assertContains(r, reverse("shop:checkout_send", args=[self.plan.id, "waafi"]))
+        self.assertContains(r, "Commander sur WhatsApp")
+        self.assertNotContains(r, 'type="file"')  # plus de capture ni de formulaire de paiement sur le site
+
+    def test_choosing_a_method_creates_order_and_opens_whatsapp(self):
+        r = self.place_order()
+        order = Order.objects.get()
+        self.assertRedirects(r, order.get_absolute_url(), fetch_redirect_response=False)
+        self.assertEqual((order.amount, order.payment_method, order.status), (1700, self.method, "pending"))
+        self.assertFalse(order.screenshot)
+        r = self.client.get(order.get_absolute_url())
+        self.assertContains(r, order.reference)
+        self.assertContains(r, "wa.me/25377171923")
+        self.assertContains(r, 'id="waSend"')  # WhatsApp s'ouvre tout seul juste après le choix
+        # rechargement : plus d'ouverture automatique, le lien reste disponible
+        self.assertNotContains(self.client.get(order.get_absolute_url()), 'id="waSend"')
+
+    def test_choosing_a_method_needs_post(self):
+        url = reverse("shop:checkout_send", args=[self.plan.id, "waafi"])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_whatsapp_message_has_full_order(self):
+        self.place_order(PaymentMethod.objects.get(slug="d-money"))
+        order = Order.objects.get()
+        msg = notifications.order_message_for_admin(order, "http://site")
+        for part in [order.reference, "Abonnements", "Spotify Premium", "Compte Duo", "1 700 FDJ", "D-Money",
+                     f"http://site/gestion/commande/{order.reference}/"]:
+            self.assertIn(part, msg)
+        self.assertNotIn("Nom :", msg)  # visiteur sans compte : pas de ligne vide
+
+    def test_logged_in_customer_name_in_message(self):
+        User.objects.create_user("77123456", "c@x.dj", "pass12345", first_name="Ahmed")
+        self.client.login(username="77123456", password="pass12345")
+        self.place_order()
+        self.assertIn("Nom : Ahmed", notifications.order_message_for_admin(Order.objects.get(), ""))
+
+    def test_order_rate_limit(self):
+        for _ in range(15):
+            self.place_order()
+        r = self.place_order()
+        self.assertEqual(Order.objects.count(), 15)
+        self.assertRedirects(r, reverse("shop:checkout_method", args=[self.plan.id]), fetch_redirect_response=False)
+
+    def test_other_visitors_cannot_see_order(self):
+        self.place_order()
+        order = Order.objects.get()
+        other = self.client_class()
+        r = other.get(order.get_absolute_url())
+        self.assertRedirects(r, reverse("shop:track") + f"?reference={order.reference}")
+        self.assertEqual(other.get(reverse("shop:order_status", args=[order.reference])).status_code, 404)
+        # commande WhatsApp sans numéro : la référence suffit pour la retrouver
+        r = other.post(reverse("shop:track"), {"reference": order.reference.lower(), "phone": "77 12 34 56"})
+        self.assertRedirects(r, order.get_absolute_url())
+
+    def test_status_json(self):
+        self.place_order()
+        order = Order.objects.get()
+        order.status = "confirmed"
+        order.admin_note = "Code : ABC"
+        order.save()
+        d = self.client.get(reverse("shop:order_status", args=[order.reference])).json()
+        self.assertEqual((d["status"], d["step"], d["note"]), ("confirmed", 2, "Code : ABC"))
+
+    # ------------------------------------------------------------ admin & fichiers privés
+    def test_screenshot_is_private(self):
+        self.place_order()
+        order = Order.objects.get()
+        order.screenshot.save("x.jpg", png(), save=True)
+        url = order.screenshot_url
+        self.assertEqual(self.client.get(url).status_code, 302)  # redirigé vers la connexion admin
+        User.objects.create_superuser("boss", "b@x.dj", "pass12345")
+        self.client.login(username="boss", password="pass12345")
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_manage_requires_staff_and_updates_status(self):
+        self.place_order()
+        order = Order.objects.get()
+        Order.objects.filter(pk=order.pk).update(customer_phone="+253 77 12 34 56")  # numéro noté par l'admin
+        self.assertEqual(self.client.get(reverse("shop:manage")).status_code, 302)
+        User.objects.create_superuser("boss", "b@x.dj", "pass12345")
+        self.client.login(username="boss", password="pass12345")
+        self.assertContains(self.client.get(reverse("shop:manage")), order.reference)
+        r = self.client.post(reverse("shop:manage_order", args=[order.reference]),
+                             {"status": "delivered", "admin_note": "Activé", "notify": "1"})
+        self.assertTrue(r["Location"].startswith("https://wa.me/25377123456"))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "delivered")
+        self.assertEqual(self.client.get(reverse("shop:manage_pulse")).json()["pending"], 0)
+
+
+class PhoneTests(TestCase):
+    def test_normalize(self):
+        for raw in ["77123456", "77 12 34 56", "+253 77 12 34 56", "0025377123456"]:
+            self.assertEqual(normalize_phone(raw), "+253 77 12 34 56")

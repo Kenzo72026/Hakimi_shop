@@ -1,0 +1,6 @@
+{% load shop_tags %}<ol class="stepper" aria-label="Étapes de la commande" data-reveal>
+  <li class="is-done"><span class="stepper__dot" aria-hidden="true">{% icon "check" 16 "3" %}</span>Offre</li>
+  <li class="{% if step >= 2 %}is-done{% elif step == 1 %}is-current{% endif %}"{% if step == 1 %} aria-current="step"{% endif %}><span class="stepper__dot" aria-hidden="true">{% if step >= 2 %}{% icon "check" 16 "3" %}{% else %}2{% endif %}</span>Paiement</li>
+  <li class="{% if step >= 3 %}is-done{% elif step == 2 %}is-current{% endif %}"{% if step == 2 %} aria-current="step"{% endif %}><span class="stepper__dot" aria-hidden="true">{% if step >= 3 %}{% icon "check" 16 "3" %}{% else %}3{% endif %}</span>WhatsApp</li>
+  <li class="{% if step == 3 %}is-current{% endif %}"{% if step == 3 %} aria-current="step"{% endif %}><span class="stepper__dot" aria-hidden="true">4</span>Activation</li>
+</ol>

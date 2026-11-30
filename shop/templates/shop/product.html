@@ -1,0 +1,122 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}{{ product.name }}{% if product.min_price and not product.price_on_request %} dès {{ product.min_price|fdj }} FDJ{% endif %} · Hakimi Shop{% endblock %}
+{% block description %}{{ product.name }} : {{ product.tagline }} Paiement Waafi, MyCAC, D-Money ou Saba.{% endblock %}
+{% block og_title %}{{ product.name }} · Hakimi Shop{% endblock %}
+{% block og_image %}{% if product.poster_url %}{{ request.scheme }}://{{ request.get_host }}{{ product.poster_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block content %}
+<section class="product tone-dark" style="--accent:{{ product.color }}">
+  {% if product.poster_url %}<span class="product__backdrop" aria-hidden="true" style="background-image:url('{{ product.thumb_url }}')"></span>{% else %}{% include "shop/_photo.html" with name="cat-"|add:product.category.slug tone="duo" veil="left" eager=True %}{% endif %}
+  <div class="product__aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="{% url 'shop:home' %}">Accueil</a>{% icon "chev" 14 %}<a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>{% icon "chev" 14 %}<span aria-current="page">{{ product.name }}</span></nav>
+
+    <div class="product__grid">
+      <div class="product__visual">
+        {% if product.poster_url %}
+          <button class="product__poster" type="button" data-zoom="{{ product.hd_url }}" aria-label="Agrandir l'affiche {{ product.name }}" style="view-transition-name: {{ product.vt_name }}" data-tilt data-cursor="Zoom">
+            <img src="{{ product.thumb2x_url }}" srcset="{{ product.thumb2x_url }} 960w, {{ product.hd_url }} 1440w" sizes="(max-width: 960px) 80vw, 460px" alt="Affiche {{ product.name }}" width="960" height="1440" fetchpriority="high">
+            <span class="product__zoom">{% icon "zoom" 16 %}Agrandir</span>
+          </button>
+          {% if product.poster2_url %}
+          <button class="product__alt" type="button" data-zoom="{{ product.poster2_hd_url }}" aria-label="Voir l'affiche de l'offre spéciale">
+            <img src="{{ product.poster2_url }}" alt="Offre spéciale {{ product.name }}" loading="lazy" width="52" height="74">
+            <span><b>Offre spéciale</b><span>Touchez pour voir l'affiche</span></span>
+          </button>
+          {% endif %}
+        {% else %}
+          <div class="product__type" style="view-transition-name: {{ product.vt_name }}"><span class="card__type"><b>{{ product.name }}</b><span>{{ product.tagline }}</span></span></div>
+        {% endif %}
+      </div>
+
+      <div class="product__info">
+        {% if product.badge %}<span class="product__badge" data-reveal>{{ product.badge }}</span>{% endif %}
+        <h1 class="product__title split">{{ product.name }}</h1>
+        <p class="product__tagline" data-reveal style="--i:2">{{ product.tagline }}</p>
+
+        {% if product.promo_text %}
+        <p class="promo-note" data-reveal style="--i:3">{% icon "gift" 20 %}<span>{{ product.promo_text }}</span></p>
+        {% endif %}
+
+        {% if product.active_plans and not product.price_on_request %}
+        <form class="plans" method="get" id="planForm" data-reveal style="--i:3">
+          <fieldset>
+            <legend class="plans__title">Choisissez votre offre</legend>
+            <div class="plans__list">
+              {% for plan in product.active_plans %}
+              <label class="plan">
+                <input type="radio" name="plan" value="{{ plan.id }}" data-url="{% url 'shop:checkout_method' plan.id %}" data-price="{{ plan.price|fdj }}" {% if plan.highlight %}checked{% endif %}>
+                <span class="plan__box">
+                  <span class="plan__radio" aria-hidden="true"></span>
+                  <span class="plan__label">{{ plan.label }}
+                    {% if plan.savings %}<span class="plan__save">−{{ plan.savings }} %</span>{% elif plan.highlight and product.active_plans|length > 1 %}<span class="plan__save plan__save--soft">Conseillé</span>{% endif %}
+                  </span>
+                  <span class="plan__price">
+                    {% if plan.old_price %}<s>{{ plan.old_price|fdj }} FDJ</s>{% endif %}
+                    <b>{{ plan.price|fdj }}</b> <small>FDJ</small>
+                  </span>
+                  <span class="plan__sub">{{ plan.get_period_display|capfirst }}{% if plan.per_month %}, soit {{ plan.per_month|fdj }} FDJ par mois{% endif %}</span>
+                  {% if plan.detail_list %}<span class="plan__details">{% for d in plan.detail_list %}<span>{{ d }}</span>{% endfor %}</span>{% endif %}
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <div class="plans__cta">
+            <button type="submit" class="btn btn--gold btn--lg btn--block magnetic" id="orderBtn">Commander <span id="orderPrice"></span>{% icon "arrow" 20 %}</button>
+          </div>
+          <p class="secure-note">{% icon "lock" 16 %}<span>Choisissez ensuite votre moyen de paiement : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
+        </form>
+        {% else %}
+        <div class="ask" data-reveal style="--i:3">
+          <h2>Prix sur demande</h2>
+          <p>Le prix dépend du modèle ou de la durée. Écrivez-nous, on vous répond avec le prix exact.</p>
+          <div class="ask__btns">
+            <a class="btn btn--wa btn--lg" target="_blank" rel="noopener" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop, quel est le prix de : '|add:product.name|add:' ?'|urlencode }}">{% icon "whatsapp" 20 %}Demander le prix</a>
+            <a class="btn btn--ghost btn--lg" href="{% url 'shop:custom_request' %}?app={{ product.name|urlencode }}">Remplir le formulaire</a>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="assure" data-reveal style="--i:4">
+          <div><b>Le jour même</b>Activé dès la vérification du paiement</div>
+          <div><b>Suivi en direct</b>Votre reçu se met à jour seul</div>
+          <div><b>Aide 7 j/7</b>Une vraie personne sur WhatsApp</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if product.feature_list %}
+<section class="tone-light sheet pad" style="--accent:{{ product.color }}" aria-labelledby="incTitle">
+  <div class="wrap included">
+    <div>
+      <p class="kicker" data-reveal>{{ product.name }}</p>
+      <h2 class="title split" id="incTitle">Ce qui est inclus</h2>
+    </div>
+    <ul class="features">{% for f in product.feature_list %}<li data-reveal style="--i:{{ forloop.counter0 }}">{{ f }}</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endif %}
+
+{% if related %}
+<section class="tone-white sheet pad">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="kicker" data-reveal>Dans la même rubrique</p><h2 class="title split">Vous aimerez aussi</h2></div>
+      <a class="arrow-link" href="{{ product.category.get_absolute_url }}" data-reveal>Toute la rubrique<span>{% icon "arrow" 20 %}</span></a>
+    </div>
+    <div class="rail">{% for p in related %}{% include "shop/_product_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if product.active_plans and not product.price_on_request %}
+<div class="buybar" id="buybar" aria-hidden="true">
+  <span class="buybar__info"><b>{{ product.name }}</b><span id="buybarPrice"></span></span>
+  <button class="btn" type="button" id="buybarBtn" tabindex="-1">Commander</button>
+</div>
+{% endif %}
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Affiche agrandie"><button class="lightbox__close" type="button" aria-label="Fermer">×</button><img alt=""></div>
+{% endblock %}

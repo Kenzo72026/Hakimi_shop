@@ -1,0 +1,11 @@
+{% load shop_tags %}<section class="band tone-dark{% if steps %} band--steps{% endif %}">
+  {% include "shop/_photo.html" with name=photo tone="duo" veil="left" eager=True %}
+  <div class="wrap">
+    {% if steps %}{% with step=steps %}{% include "shop/_steps.html" %}{% endwith %}{% endif %}
+    {% if title %}
+    <nav class="crumbs" aria-label="Fil d'Ariane" data-reveal><a href="{% url 'shop:home' %}">Accueil</a>{% icon "chev" 14 %}<span aria-current="page">{{ crumb|default:title }}</span></nav>
+    <h1 class="split">{{ title }}</h1>
+    {% if lead %}<p data-reveal style="--i:2">{{ lead }}</p>{% endif %}
+    {% endif %}
+  </div>
+</section>

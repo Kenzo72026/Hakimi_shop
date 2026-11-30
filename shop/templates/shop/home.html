@@ -1,0 +1,254 @@
+{% extends "shop/base.html" %}
+{% load static shop_tags %}
+{% block body_class %}page-home{% if show_welcome %} has-welcome{% endif %}{% endblock %}
+{% block head %}{% if spotlight %}<link rel="preload" as="image" href="{{ spotlight.0.thumb2x_url }}">{% endif %}{% endblock %}
+
+{% block content %}
+{% if show_welcome %}
+<div class="welcome" id="welcome" role="dialog" aria-label="Bienvenue chez Hakimi Shop">
+  <span class="welcome__band welcome__band--1" aria-hidden="true"></span>
+  <span class="welcome__band welcome__band--2" aria-hidden="true"></span>
+  <span class="welcome__band welcome__band--3" aria-hidden="true"></span>
+  <div class="welcome__inner">
+    <img class="welcome__logo" src="{% static 'img/logo-720.webp' %}" alt="" width="160" height="160">
+    <p class="welcome__hello">{% if user.is_authenticated %}Bon retour {{ user.first_name|default:user.username }}, bienvenue chez{% else %}Bienvenue chez{% endif %}</p>
+    <p class="welcome__word" aria-label="Hakimi Shop">
+      <span aria-hidden="true">{% for ch in "Hakimi" %}<i style="--i:{{ forloop.counter }}">{{ ch }}</i>{% endfor %}</span>
+      <span class="gold" aria-hidden="true">{% for ch in "Shop" %}<i style="--i:{{ forloop.counter|add:6 }}">{{ ch }}</i>{% endfor %}</span>
+    </p>
+    <p class="welcome__tag">Tout ce que tu aimes, au même endroit.</p>
+  </div>
+  <button class="welcome__skip" id="skipWelcome" type="button">Entrer dans la boutique</button>
+</div>
+{% endif %}
+
+{# ============================================================ 1. la vitrine #}
+<section class="hx" aria-labelledby="heroTitle">
+  {% if spotlight %}
+  <div class="hx__ambient" aria-hidden="true">
+    {% for p in spotlight %}<img src="{{ p.thumb_url }}" alt="" width="480" height="720"{% if forloop.first %} class="is-on"{% else %} loading="lazy"{% endif %}>{% endfor %}
+  </div>
+  {% endif %}
+  <div class="hx__lines" aria-hidden="true"></div>
+  <div class="wrap hx__grid">
+    <div class="hx__text">
+      <p class="hx__eyebrow" data-reveal><b>En ligne</b>Abonnements premium, livrés à Djibouti</p>
+      <h1 class="hx__title split" id="heroTitle" aria-label="Vos abonnements préférés, activés le jour même."><span class="ln" aria-hidden="true"><span style="--i:0">Vos abonnements</span></span><span class="ln" aria-hidden="true"><span style="--i:1">préférés, <em>activés</em></span></span><span class="ln" aria-hidden="true"><span style="--i:2"><em>le jour même.</em></span></span></h1>
+      <p class="hx__sub" data-reveal style="--i:3">Netflix, Spotify, ChatGPT, iCloud+ et bien d'autres. Choisissez votre offre, payez avec votre mobile money et profitez dès aujourd'hui.</p>
+      <div class="hx__cta" data-reveal style="--i:4">
+        <a class="btn btn--gold btn--lg magnetic" href="{% url 'shop:category' 'abonnements' %}">Voir les abonnements{% icon "arrow" 20 %}</a>
+        <button class="btn btn--ghost btn--lg" type="button" data-open-finder>{% icon "search" 18 %}Rechercher</button>
+      </div>
+      {% if pay_methods %}
+      <div class="hx__proof" data-reveal style="--i:5">
+        <div class="hx__pay">{% for m in pay_methods %}<span class="paylogo" title="{{ m.name }}"><img src="{{ m.logo_url }}" alt="{{ m.name }}" width="46" height="46"></span>{% endfor %}</div>
+        <p><b>Payez avec votre application</b>{% for m in pay_methods %}{{ m.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if spotlight %}
+    <div class="hx__stage" id="spot" aria-roledescription="carrousel" aria-label="Abonnements à la une">
+      <span class="hx__ring" aria-hidden="true"></span>
+      <span class="hx__halo" aria-hidden="true"></span>
+      {% for p in spotlight %}
+      <a class="hx__slide{% if forloop.first %} is-on{% elif forloop.counter == 2 %} is-next{% elif forloop.last %} is-prev{% endif %}" href="{{ p.get_absolute_url }}" style="--accent:{{ p.color }}" data-accent="{{ p.color }}" aria-label="{{ p.name }}{% if p.min_price and not p.price_on_request %}, dès {{ p.min_price|fdj }} FDJ{% endif %}">
+        <span class="hx__poster"><img src="{{ p.thumb2x_url }}" alt="" width="960" height="1440"{% if not forloop.first %} loading="lazy"{% endif %} decoding="async"></span>
+        <span class="hx__tag" aria-hidden="true"><i>{{ p.name|first }}</i><span><small>{{ p.name }}</small><b>{% if p.min_price and not p.price_on_request %}{{ p.min_price|fdj }} <span>FDJ</span>{% else %}Sur demande{% endif %}</b></span></span>
+        <span class="hx__chip" aria-hidden="true">{% icon "check" 15 "2.6" %}Activé le jour même</span>
+      </a>
+      {% endfor %}
+      <div class="hx__ctrl">
+        <button class="hx__arrow hx__arrow--prev" type="button" data-spot-prev aria-label="Abonnement précédent">{% icon "arrow" 18 %}</button>
+        <div class="hx__dots">{% for p in spotlight %}<button class="hx__dot{% if forloop.first %} is-on{% endif %}" type="button" aria-label="Voir {{ p.name }}"><i></i></button>{% endfor %}</div>
+        <button class="hx__arrow" type="button" data-spot-next aria-label="Abonnement suivant">{% icon "arrow" 18 %}</button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============================================================ 2. confiance + les plus commandés #}
+<section class="tone-light shop-sec" aria-labelledby="popTitle">
+  <div class="wrap">
+    <div class="trust" data-reveal>
+      <ul class="trust__list">
+        <li><span class="trust__i">{% icon "bolt" 22 %}</span><b>Activé le jour même</b><span>Dès que le paiement est vérifié</span></li>
+        <li><span class="trust__i">{% icon "chat" 22 %}</span><b>Commande sur WhatsApp</b><span>Le message s'écrit tout seul</span></li>
+        <li><span class="trust__i">{% icon "wallet" 22 %}</span><b>Mobile money</b><span>Waafi, D-Money, Saba, MyCAC</span></li>
+        <li><span class="trust__i">{% icon "shield" 22 %}</span><b>Une vraie personne</b><span>Aide 7 jours sur 7</span></li>
+      </ul>
+    </div>
+
+    {% if featured %}
+    <div class="head">
+      <div>
+        <p class="kicker" data-reveal>Les favoris</p>
+        <h2 class="title split" id="popTitle">Les plus commandés</h2>
+      </div>
+      <a class="arrow-link" href="{% url 'shop:category' 'abonnements' %}" data-reveal>Tous les abonnements<span>{% icon "arrow" 20 %}</span></a>
+    </div>
+    {% if universes %}
+    <nav class="chips" aria-label="Filtrer par univers" data-reveal style="margin-bottom:28px">
+      <a class="is-on" href="{% url 'shop:category' 'abonnements' %}">Tout voir</a>
+      {% for u in universes %}<a href="{% url 'shop:category' 'abonnements' %}?u={{ u.key }}">{{ u.name }} <small>{{ u.products|length }}</small></a>{% endfor %}
+    </nav>
+    {% endif %}
+    <div class="grid">
+      {% for p in featured %}{% include "shop/_product_card.html" %}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============================================================ 3. univers #}
+{% if universes %}
+<section class="tone-white sheet pad" aria-labelledby="uniTitle">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="kicker" data-reveal>Selon vos envies</p>
+        <h2 class="title split" id="uniTitle">Choisissez votre univers</h2>
+      </div>
+      <p class="lead" data-reveal style="--i:2">Films du soir, musique du matin, IA pour le travail ou football le week-end : tout est rangé par usage.</p>
+    </div>
+    <div class="universes">
+      {% for u in universes %}
+      <a class="uni" href="{% url 'shop:category' 'abonnements' %}?u={{ u.key }}" data-reveal="scale" style="--i:{{ forloop.counter0 }}">
+        <span class="uni__photo" aria-hidden="true"><img src="{% static 'img/photos/'|add:u.photo|add:'-sm.webp' %}" srcset="{% static 'img/photos/'|add:u.photo|add:'-sm.webp' %} 960w, {% static 'img/photos/'|add:u.photo|add:'.webp' %} 1920w" sizes="{% if forloop.first %}(max-width: 960px) 100vw, 50vw{% else %}(max-width: 960px) 50vw, 25vw{% endif %}" alt="" loading="lazy" decoding="async"></span>
+        <span class="uni__posters" aria-hidden="true">{% for p in u.products|slice:":3" %}<img src="{{ p.thumb_url }}" alt="" loading="lazy" width="52" height="78">{% endfor %}</span>
+        <span class="uni__count">{{ u.products|length }} abonnement{{ u.products|length|pluralize }}</span>
+        <span class="uni__name">{{ u.name }}</span>
+        <span class="uni__line">{{ u.line }}</span>
+        <span class="uni__go" aria-hidden="true">{% icon "arrow" 20 %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ============================================================ 4. l'étagère (nuit) #}
+{% if posters %}
+<section class="shelf tone-dark sheet" aria-labelledby="shelfTitle">
+  <div class="wrap shelf__head">
+    <p class="kicker" data-reveal>Le catalogue</p>
+    <h2 class="title split" id="shelfTitle">{{ posters|length }} abonnements, un seul endroit</h2>
+    <p class="lead" data-reveal style="--i:2">Streaming, musique, IA, stockage, sport, VPN : tous les prix sont en FDJ, sans frais cachés.</p>
+    <div class="hx__cta" data-reveal style="--i:3">
+      <a class="btn btn--gold btn--lg" href="{% url 'shop:category' 'abonnements' %}">Parcourir le catalogue{% icon "arrow" 20 %}</a>
+    </div>
+  </div>
+  <div class="shelf__rows" aria-hidden="true">
+    <div class="shelf__row"><div class="shelf__track">{% for _ in "12" %}{% for p in posters %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
+    <div class="shelf__row shelf__row--rev"><div class="shelf__track">{% for _ in "12" %}{% for p in posters reversed %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
+  </div>
+</section>
+{% endif %}
+
+{# ============================================================ 5. comment commander #}
+<section class="tone-white sheet pad" aria-labelledby="howTitle">
+  <div class="wrap howx">
+    <div>
+      <p class="kicker" data-reveal>Comment ça marche</p>
+      <h2 class="title split" id="howTitle">Commander prend deux minutes</h2>
+      <p class="lead" data-reveal style="--i:2">Pas de carte bancaire, rien à payer sur le site : tout se règle avec nous, sur WhatsApp.</p>
+      <ol class="steps" id="steps">
+        <li class="step" data-reveal style="--i:0"><span class="step__n" aria-hidden="true">1</span><div><h3>Choisissez l'offre</h3><p>Au mois, à l'année, en Duo ou en Famille : le prix est affiché avant de commander.</p></div></li>
+        <li class="step" data-reveal style="--i:1"><span class="step__n" aria-hidden="true">2</span><div><h3>Touchez votre moyen de paiement</h3><p>Waafi, MyCAC, D-Money ou Saba : l'application que vous utilisez déjà.</p></div></li>
+        <li class="step" data-reveal style="--i:2"><span class="step__n" aria-hidden="true">3</span><div><h3>Envoyez le message WhatsApp</h3><p>Votre commande complète est déjà écrite. Vous n'avez qu'à appuyer sur Envoyer.</p></div></li>
+        <li class="step" data-reveal style="--i:3"><span class="step__n" aria-hidden="true">4</span><div><h3>Payez et profitez</h3><p>On vous indique comment payer, puis on active votre abonnement le jour même.</p></div></li>
+      </ol>
+    </div>
+    <div class="phone" data-reveal="scale" aria-hidden="true">
+      <div class="phone__screen">
+        <div class="phone__top"><img src="{% static 'img/logo-96.webp' %}" alt="" width="36" height="36"><span><b>Hakimi Shop</b><small>en ligne</small></span></div>
+        <div class="phone__chat">
+          <div class="bub bub--me" style="--d:0">Bonjour Hakimi Shop 👋<br>Je souhaite passer cette commande :<br><br>🛒 Produit : <b>Spotify Premium</b><br>📦 Offre : Compte Duo<br>💰 Prix : <b>1 700 FDJ</b><br>💳 Je paie avec : <b>Waafi</b><br>🔖 Référence : <b>HK-A8D2E3</b><span class="bub__t">19:44 <i>✓✓</i></span></div>
+          <div class="bub bub--them" style="--d:1">Merci ! Envoyez 1 700 FDJ avec Waafi, on active tout de suite 🙏<span class="bub__t">19:45</span></div>
+          <div class="bub bub--them" style="--d:2">✅ Paiement reçu. Votre Spotify Duo est activé, bonne écoute 🎧<span class="bub__t">19:51</span></div>
+        </div>
+      </div>
+      {% if pay_methods %}<div class="phone__float phone__float--1"><span class="paylogo"><img src="{{ pay_methods.0.logo_url }}" alt="" width="36" height="36"></span><span><b>Commande envoyée</b>Spotify Duo · 1 700 FDJ</span></div>{% endif %}
+      <div class="phone__float phone__float--2"><i>✓</i><span><b>Abonnement activé</b>le jour même</span></div>
+    </div>
+  </div>
+</section>
+
+{# ============================================================ 6. rubriques #}
+<section class="tone-light sheet pad" aria-labelledby="doorsTitle">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="kicker" data-reveal>Les rayons</p>
+        <h2 class="title split" id="doorsTitle">Par où commencer ?</h2>
+      </div>
+      <p class="lead" data-reveal style="--i:2">Deux rayons, tout le catalogue. Chaque produit affiche son prix en FDJ.</p>
+    </div>
+    <div class="doors">
+      {% for c in categories %}
+      <a class="door door--{% if c.slug == 'abonnements' %}subs{% else %}cases{% endif %}" href="{{ c.get_absolute_url }}" data-reveal style="--i:{{ forloop.counter0 }}">
+        <span class="door__art" aria-hidden="true">
+          {% if c.slug == "abonnements" and spotlight %}
+            <span class="door__fan">{% for p in spotlight|slice:"1:4" %}<img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720">{% endfor %}</span>
+          {% else %}
+            <span class="door__case door__case--2"></span><span class="door__case"></span>
+          {% endif %}
+        </span>
+        <span class="door__count">{{ c.n }} produit{{ c.n|pluralize }}</span>
+        <span class="door__name">{{ c.name }}</span>
+        <span class="door__tag">{{ c.tagline }}</span>
+        <span class="door__go" aria-hidden="true">{% icon "arrow" 24 "2.2" %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================================================ 7. questions #}
+<section class="tone-white sheet pad" aria-labelledby="faqTitle">
+  <div class="wrap faq">
+    <div class="faq__aside">
+      <p class="kicker" data-reveal>Questions fréquentes</p>
+      <h2 class="title split" id="faqTitle">Avant de commander</h2>
+      <p class="lead" data-reveal style="--i:2">La réponse n'est pas là ? Écrivez-nous sur WhatsApp, c'est le plus rapide.</p>
+      <p style="margin-top:28px;--i:3" data-reveal><a class="btn btn--wa" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop, une question :'|urlencode }}" target="_blank" rel="noopener">{% icon "whatsapp" 18 %}Poser ma question</a></p>
+    </div>
+    <div class="faq__list">
+      <details class="faq__item" data-reveal style="--i:0">
+        <summary>Combien de temps pour recevoir mon abonnement ?<span class="faq__plus" aria-hidden="true"></span></summary>
+        <div class="faq__body"><p>Dès que le paiement est vérifié, on active. La plupart des commandes sont traitées le jour même, et votre page de suivi se met à jour toute seule.</p></div>
+      </details>
+      <details class="faq__item" data-reveal style="--i:1">
+        <summary>Comment se passe le paiement ?<span class="faq__plus" aria-hidden="true"></span></summary>
+        <div class="faq__body"><p>Vous choisissez votre offre puis votre moyen de paiement (Waafi, MyCAC, D-Money, Saba Wallet ou Saba Mobily). Votre commande part sur notre WhatsApp, et on vous répond avec le numéro et le montant à envoyer. Rien n'est payé sur le site.</p></div>
+      </details>
+      <details class="faq__item" data-reveal style="--i:2">
+        <summary>Que contient le message WhatsApp ?<span class="faq__plus" aria-hidden="true"></span></summary>
+        <div class="faq__body"><p>Tout ce qu'il faut pour traiter votre commande : le produit, l'offre, le prix, votre moyen de paiement et une référence HK-… . Vous le voyez avant de l'envoyer.</p></div>
+      </details>
+      <details class="faq__item" data-reveal style="--i:3">
+        <summary>L'application que je veux n'est pas dans la liste.<span class="faq__plus" aria-hidden="true"></span></summary>
+        <div class="faq__body"><p>Envoyez-nous son nom ou une photo depuis la page <a href="{% url 'shop:custom_request' %}">Demander un produit</a>. On se renseigne et on vous donne un prix.</p></div>
+      </details>
+      <details class="faq__item" data-reveal style="--i:4">
+        <summary>Et si mon paiement n'est pas reconnu ?<span class="faq__plus" aria-hidden="true"></span></summary>
+        <div class="faq__body"><p>Votre commande passe en « Refusée » avec un message. Écrivez-nous sur WhatsApp avec votre référence HK-… et on règle ça ensemble.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+{# ============================================================ 8. appel (or) #}
+<section class="cta tone-gold sheet pad" aria-labelledby="ctaTitle">
+  <span class="cta__photo" aria-hidden="true"><img src="{% static 'img/photos/headphones-sm.webp' %}" alt="" loading="lazy" width="960" height="640"></span>
+  <span class="cta__crown" aria-hidden="true">{% icon "crown" 420 "1" %}</span>
+  <div class="wrap cta__inner">
+    <div>
+      <h2 class="split" id="ctaTitle">Vous ne trouvez pas votre application ?</h2>
+      <p data-reveal style="--i:2">Envoyez-nous son nom ou une photo. On se renseigne et on revient vers vous avec un prix : films, jeux, VPN, stockage, IA.</p>
+    </div>
+    <a class="btn btn--lg magnetic" href="{% url 'shop:custom_request' %}" data-reveal="scale" style="--i:3">Demander un produit{% icon "arrow" 20 %}</a>
+  </div>
+</section>
+{% endblock %}

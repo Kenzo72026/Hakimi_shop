@@ -1,0 +1,38 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Mes commandes · Hakimi Shop{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="u-reseaux" title="Mes commandes" lead="Vos reçus et le suivi en direct de chaque commande." %}
+<section class="page tone-light sheet after-band">
+  <div class="wrap">
+    <div class="section__head">
+      <div>
+        <h2 class="title split">Historique</h2>
+        {% if orders %}<p class="section__lead" data-reveal style="--i:2">Touchez une commande pour voir son reçu et son suivi.</p>{% endif %}
+      </div>
+      <a class="btn btn--ghost" href="{% url 'shop:track' %}" data-reveal>Retrouver une commande</a>
+    </div>
+    {% if orders %}
+    <ul class="olist">
+      {% for o in orders %}
+      <li data-reveal style="--i:{{ forloop.counter0|add:0 }}"><a class="orow" href="{{ o.get_absolute_url }}">
+        <span class="orow__media">{% if o.product.poster_url %}<img src="{{ o.product.thumb_url }}" alt="" loading="lazy">{% endif %}</span>
+        <span class="orow__main"><b>{{ o.product_name }}</b><small>{{ o.plan_label }}, le {{ o.created_at|date:"d/m/Y à H:i" }}</small></span>
+        <span class="orow__ref">{{ o.reference }}</span>
+        <span class="orow__amount">{{ o.amount|fdj }} FDJ</span>
+        <span class="status status--{{ o.status }}">{{ o.get_status_display }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if not user.is_authenticated %}<p class="muted center" style="margin-top:24px">Ces commandes sont mémorisées sur ce téléphone. <a class="link" href="{% url 'shop:signup' %}">Créez un compte</a> pour les retrouver partout.</p>{% endif %}
+    {% else %}
+    <div class="empty" data-reveal>
+      <span class="empty__icon">{% icon "box" 32 %}</span>
+      <h2>Aucune commande sur ce téléphone</h2>
+      <p>Commandé depuis un autre téléphone ? Retrouvez la commande avec sa référence.</p>
+      <div class="empty__btns"><a class="btn" href="{% url 'shop:category' 'abonnements' %}">Voir les abonnements</a><a class="btn btn--ghost" href="{% url 'shop:track' %}">Suivre une commande</a></div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

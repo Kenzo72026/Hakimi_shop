@@ -1,0 +1,23 @@
+{% load shop_tags %}<a class="pc" href="{{ p.get_absolute_url }}" style="--accent:{{ p.color }}" data-reveal>
+  <span class="pc__media" style="view-transition-name: {{ p.vt_name }}">
+    {% if p.poster_url %}
+      <img src="{{ p.thumb_url }}" srcset="{{ p.thumb_url }} 480w, {{ p.thumb2x_url }} 960w" sizes="(max-width: 640px) 46vw, (max-width: 960px) 30vw, 240px" alt="Affiche {{ p.name }}" loading="lazy" decoding="async" width="480" height="720" class="fade-img">
+    {% else %}
+      <span class="pc__type"><b>{{ p.name }}</b></span>
+    {% endif %}
+    {% if p.badge %}<span class="pc__badge">{{ p.badge }}</span>{% endif %}
+    <span class="pc__quick" aria-hidden="true">{% if p.price_on_request %}Demander le prix{% else %}Voir les offres{% endif %}</span>
+  </span>
+  <span class="pc__body">
+    <span class="pc__name">{{ p.name }}</span>
+    <span class="pc__sub">{{ p.tagline }}</span>
+    <span class="pc__foot">
+      {% if p.min_price and not p.price_on_request %}
+        <span class="pc__price">dès <b>{{ p.min_price|fdj }}</b> FDJ</span>
+      {% else %}
+        <span class="pc__price pc__price--ask">Prix sur demande</span>
+      {% endif %}
+      <span class="pc__go" aria-hidden="true">{% icon "arrow" 18 "2.2" %}</span>
+    </span>
+  </span>
+</a>

@@ -1,0 +1,64 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}{{ category.name }} · Hakimi Shop{% endblock %}
+{% block description %}{{ category.description|default:category.tagline }}{% endblock %}
+{% block content %}
+<section class="pagehead tone-dark" style="--c1:{{ category.color_from }}">
+  {% if universe %}{% include "shop/_photo.html" with name=universe.photo tone="duo" veil="left" eager=True %}{% else %}{% include "shop/_photo.html" with name="cat-"|add:category.slug tone="duo" veil="left" eager=True %}{% endif %}
+  <div class="pagehead__glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane" data-reveal><a href="{% url 'shop:home' %}">Accueil</a>{% icon "chev" 14 %}{% if universe %}<a href="{{ category.get_absolute_url }}">{{ category.name }}</a>{% icon "chev" 14 %}<span aria-current="page">{{ universe.name }}</span>{% else %}<span aria-current="page">{{ category.name }}</span>{% endif %}</nav>
+    <div class="pagehead__inner">
+      <div>
+        <h1 class="split">{% if universe %}{{ universe.name }}{% else %}{{ category.name }}{% endif %}</h1>
+        <p data-reveal style="--i:2">{% if universe %}{{ universe.line }}. Choisissez l'abonnement qui vous ressemble.{% else %}{{ category.description|default:category.tagline }}{% endif %}</p>
+      </div>
+      <div class="pagehead__stats" data-reveal style="--i:3">
+        <div><b data-count="{{ products|length }}">{{ products|length }}</b><span>produit{{ products|length|pluralize }}</span></div>
+        <div><b>7/7</b><span>sur WhatsApp</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tone-light sheet pad">
+  <div class="wrap">
+    <div class="toolbar" data-reveal>
+      <form class="toolbar__filter" method="get" role="search">
+        {% icon "search" 18 %}
+        <label class="sr-only" for="catFilter">Chercher dans {{ category.name|lower }}</label>
+        <input id="catFilter" type="search" name="q" value="{{ q }}" placeholder="Chercher dans {{ category.name|lower }}">
+        {% if sort %}<input type="hidden" name="tri" value="{{ sort }}">{% endif %}
+        {% if universe %}<input type="hidden" name="u" value="{{ universe.key }}">{% endif %}
+      </form>
+      <nav class="chips" aria-label="Trier les produits">
+        {% for k, v in sorts %}<a class="chip" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if universe %}u={{ universe.key }}&amp;{% endif %}tri={{ k }}"{% if sort == k %} aria-current="true"{% endif %}>{{ v }}</a>{% endfor %}
+        {% if universe %}<a class="chip" href="{{ category.get_absolute_url }}">Tous les abonnements ×</a>{% endif %}
+      </nav>
+    </div>
+    {% if q %}<p class="result-count">{{ products|length }} résultat{{ products|length|pluralize }} pour « {{ q }} ». <a href="{{ category.get_absolute_url }}">Tout afficher</a></p>{% endif %}
+
+    {% if products %}
+    <div class="grid">
+      {% for p in products %}{% include "shop/_product_card.html" %}{% endfor %}
+    </div>
+    <div class="cta cta--slim tone-gold" data-reveal>
+      <div class="cta__inner">
+        <div><h2>Il vous manque un produit ?</h2><p>Envoyez son nom ou une photo, on vous trouve le meilleur prix.</p></div>
+        <a class="btn" href="{% url 'shop:custom_request' %}">Demander un produit{% icon "arrow" 18 %}</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty" data-reveal>
+      <span class="empty__icon">{% icon "search" 34 %}</span>
+      <h2>Aucun produit{% if q %} pour « {{ q }} »{% endif %}</h2>
+      <p>Dites-nous ce que vous cherchez : on vous répond avec un prix sur WhatsApp.</p>
+      <div class="empty__btns">
+        <a class="btn" href="{% url 'shop:custom_request' %}{% if q %}?app={{ q|urlencode }}{% endif %}">Demander {{ q|default:"un produit" }}</a>
+        {% if q %}<a class="btn btn--ghost" href="{{ category.get_absolute_url }}">Voir toute la rubrique</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

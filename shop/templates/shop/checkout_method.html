@@ -1,0 +1,34 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Choisir le paiement · {{ product.name }} · Hakimi Shop{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="how" steps=1 %}
+<section class="checkout tone-light sheet after-band">
+  <div class="wrap">
+    <div class="checkout__grid">
+      <div>
+        <div class="checkout__head">
+          <h1 class="split">Avec quoi allez-vous payer ?</h1>
+          <p data-reveal style="--i:2">Touchez votre application : votre commande complète part aussitôt sur le WhatsApp de Hakimi Shop, déjà écrite. On vous répond avec les instructions de paiement.</p>
+        </div>
+        <div class="methods">
+          {% for m in methods %}
+          <form method="post" action="{% url 'shop:checkout_send' plan.id m.slug %}" data-reveal style="--i:{{ forloop.counter0 }}">
+            {% csrf_token %}
+            <button class="method" type="submit" style="--mc:{{ m.color }}">
+              <span class="paylogo"><img src="{{ m.logo_url }}" alt="" width="56" height="56"></span>
+              <span class="method__text"><span class="method__name">{{ m.name }}</span><span class="method__sub">Commander sur WhatsApp</span></span>
+              <span class="method__go" aria-hidden="true">{% icon "whatsapp" 18 %}</span>
+            </button>
+          </form>
+          {% empty %}
+          <div class="empty"><h2>Aucun moyen de paiement pour le moment</h2><p>Écrivez-nous sur WhatsApp pour commander.</p></div>
+          {% endfor %}
+        </div>
+        <p class="secure-note" style="margin-top:22px">{% icon "lock" 16 %}<span>Rien n'est payé sur le site. Vous réglez directement avec Hakimi Shop, dans la conversation WhatsApp.</span></p>
+      </div>
+      {% include "shop/_summary.html" %}
+    </div>
+  </div>
+</section>
+{% endblock %}

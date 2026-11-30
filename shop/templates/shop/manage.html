@@ -1,0 +1,51 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Gestion des commandes · Hakimi Shop{% endblock %}
+{% block body_class %}page-manage{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="pledges" title="Gestion" lead="Vérifiez les paiements et activez les commandes." %}
+<section class="page tone-light sheet after-band">
+  <div class="wrap">
+    <div class="section__head">
+      <h2 class="title">Commandes</h2>
+      <div class="manage__links">
+        <a class="btn btn--ghost btn--sm" href="{% url 'admin:shop_product_changelist' %}">Produits et prix</a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'admin:shop_paymentmethod_changelist' %}">Numéros de paiement</a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'admin:shop_customrequest_changelist' %}">Demandes ({{ stats.requests }})</a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'admin:index' %}">Administration</a>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <a href="?status=pending" class="kpi kpi--warn" data-reveal style="--i:0"><small>À vérifier</small><b data-count="{{ stats.pending }}">{{ stats.pending }}</b></a>
+      <a href="?status=confirmed" class="kpi kpi--info" data-reveal style="--i:1"><small>Payées, à activer</small><b data-count="{{ stats.confirmed }}">{{ stats.confirmed }}</b></a>
+      <a href="?status=delivered" class="kpi kpi--ok" data-reveal style="--i:2"><small>Activées</small><b data-count="{{ stats.delivered }}">{{ stats.delivered }}</b></a>
+      <div class="kpi kpi--gold" data-reveal style="--i:3"><small>Encaissé</small><b>{{ stats.revenue|fdj }} FDJ</b></div>
+    </div>
+
+    <form class="manage__filters" method="get">
+      <div class="chips">
+        <a href="?status=all" class="chip"{% if status == 'all' %} aria-current="true"{% endif %}>Toutes</a>
+        {% for k, v in statuses %}<a href="?status={{ k }}" class="chip"{% if status == k %} aria-current="true"{% endif %}>{{ v }}</a>{% endfor %}
+      </div>
+      <input type="hidden" name="status" value="{{ status }}">
+      <label class="sr-only" for="mq">Rechercher une commande</label>
+      <input id="mq" type="search" name="q" value="{{ q }}" placeholder="Référence, nom, téléphone">
+    </form>
+
+    <ul class="olist">
+      {% for o in orders %}
+      <li><a class="orow" href="{% url 'shop:manage_order' o.reference %}">
+        <span class="orow__media">{% if o.screenshot %}<img src="{{ o.screenshot_url }}" alt="" loading="lazy">{% endif %}</span>
+        <span class="orow__main"><b>{{ o.customer_name }}, {{ o.product_name }}</b><small>{{ o.plan_label }}, {{ o.payment_method.name }}, {{ o.customer_phone }}, {{ o.created_at|date:"d/m H:i" }}</small></span>
+        <span class="orow__ref">{{ o.reference }}</span>
+        <span class="orow__amount">{{ o.amount|fdj }} FDJ</span>
+        <span class="status status--{{ o.status }}">{{ o.get_status_display }}</span>
+      </a></li>
+      {% empty %}
+      <li class="empty"><span class="empty__icon">{% icon "box" 32 %}</span><h2>Aucune commande dans cette liste</h2><p>Les nouvelles commandes apparaissent ici, et un signal s'affiche dans le menu.</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

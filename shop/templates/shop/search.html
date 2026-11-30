@@ -1,0 +1,27 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Recherche · Hakimi Shop{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="hero" title="Rechercher" lead="Tout le catalogue Hakimi Shop, en un mot." %}
+<section class="page tone-light sheet after-band">
+  <div class="wrap">
+    <div class="section__head">
+      <div>
+        <h2 class="title split">{% if q %}Résultats pour « {{ q }} »{% else %}Rechercher un produit{% endif %}</h2>
+        {% if products %}<p class="section__lead" data-reveal style="--i:2">{{ products|length }} produit{{ products|length|pluralize }} trouvé{{ products|length|pluralize }}.</p>{% endif %}
+      </div>
+    </div>
+    <div style="max-width:620px;margin-bottom:40px" data-reveal>{% include "shop/_search.html" with sid="page" big=True %}</div>
+    {% if products %}
+      <div class="grid">{% for p in products %}{% include "shop/_product_card.html" %}{% endfor %}</div>
+    {% else %}
+      <div class="empty" data-reveal>
+        <span class="empty__icon">{% icon "search" 32 %}</span>
+        <h2>{% if q %}« {{ q }} » n'est pas encore au catalogue{% else %}Tapez un nom dans la barre de recherche{% endif %}</h2>
+        <p>On peut sûrement vous le trouver. Envoyez-nous une demande, la réponse arrive sur WhatsApp.</p>
+        <div class="empty__btns"><a class="btn" href="{% url 'shop:custom_request' %}{% if q %}?app={{ q|urlencode }}{% endif %}">Demander {{ q|default:"un produit" }}</a></div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

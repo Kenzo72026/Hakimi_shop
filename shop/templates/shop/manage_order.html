@@ -1,0 +1,61 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}{{ order.reference }} · Gestion · Hakimi Shop{% endblock %}
+{% block body_class %}page-manage{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="pledges" title="Traiter une commande" lead="Changez le statut quand le paiement est reçu, puis prévenez le client." crumb="Commande" %}
+<section class="page tone-light sheet after-band">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="{% url 'shop:manage' %}">Commandes</a>{% icon "chev" 14 %}<span aria-current="page">{{ order.reference }}</span></nav>
+    <div class="mo">
+      <div class="mo__shot">
+        <h2 class="field__label">Capture envoyée par le client</h2>
+        {% if order.screenshot %}
+          <button class="mo__img" type="button" data-zoom="{{ order.screenshot_url }}" aria-label="Agrandir la capture"><img src="{{ order.screenshot_url }}" alt="Capture de paiement de {{ order.customer_name }}"></button>
+          <p class="muted">Vérifiez dans votre application {{ order.payment_method.name }} : <b class="num" style="color:var(--crown)">{{ order.amount|fdj }} FDJ</b> reçus du <span class="num">{% if order.sender_number %}{{ order.sender_number }}{% else %}{{ order.customer_phone }}{% endif %}</span>.</p>
+        {% else %}<p class="muted">Aucune capture.</p>{% endif %}
+      </div>
+
+      <div class="mo__info">
+        <article class="receipt">
+          <div class="receipt__ref"><span>Référence</span><b>{{ order.reference }}</b><span class="status status--{{ order.status }}">{{ order.get_status_display }}</span></div>
+          <dl class="receipt__lines">
+            <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
+            <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
+            <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}, au {{ order.paid_to_number }}</dd></div>
+            <div><dt>Client</dt><dd>{{ order.customer_name }}{% if order.user %} (compte {{ order.user.username }}){% endif %}</dd></div>
+            <div><dt>Téléphone</dt><dd>{{ order.customer_phone }}</dd></div>
+            {% if order.sender_number %}<div><dt>Numéro payeur</dt><dd>{{ order.sender_number }}</dd></div>{% endif %}
+            {% if order.transaction_id %}<div><dt>Transaction</dt><dd>{{ order.transaction_id }}</dd></div>{% endif %}
+            {% if order.customer_email %}<div><dt>E-mail</dt><dd>{{ order.customer_email }}</dd></div>{% endif %}
+            <div><dt>Reçue le</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
+          </dl>
+          <div class="receipt__total"><span>Montant attendu</span><b>{{ order.amount|fdj }} FDJ</b></div>
+          {% if order.note %}<div class="receipt__note"><span>Message du client</span><p>{{ order.note|linebreaksbr }}</p></div>{% endif %}
+        </article>
+
+        <form class="form" method="post">
+          {% csrf_token %}
+          <h2>Traiter la commande</h2>
+          <fieldset class="status-pick">
+            <legend class="sr-only">Nouveau statut</legend>
+            {% for k, v in statuses %}
+            <label class="status-pick__opt--{{ k }}"><input type="radio" name="status" value="{{ k }}" {% if order.status == k %}checked{% endif %}><span>{{ v }}</span></label>
+            {% endfor %}
+          </fieldset>
+          <div class="field">
+            <label for="admin_note">Message pour le client <span class="opt">visible sur sa page de suivi</span></label>
+            <textarea id="admin_note" name="admin_note" rows="4" placeholder="Identifiants, code d'activation, date d'expiration…">{{ order.admin_note }}</textarea>
+          </div>
+          <div class="mo__btns">
+            <button class="btn" name="notify" value="1">{% icon "whatsapp" 18 %}Enregistrer et prévenir</button>
+            <button class="btn btn--ghost" name="notify" value="0">Enregistrer</button>
+          </div>
+          <a class="link" href="{{ client_wa }}" target="_blank" rel="noopener">Écrire au client sans changer le statut</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Capture agrandie"><button class="lightbox__close" type="button" aria-label="Fermer">×</button><img alt=""></div>
+{% endblock %}
