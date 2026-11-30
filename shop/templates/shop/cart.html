@@ -1,0 +1,85 @@
+{% extends "shop/base.html" %}
+{% load shop_tags %}
+{% block title %}Mon panier · Hakimi Shop{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="how" title="Mon panier" lead="Abonnements et coques : vérifiez votre sélection, puis choisissez comment payer. Toute la commande part sur WhatsApp." crumb="Panier" %}
+<section class="cartpage tone-light sheet after-band">
+  <div class="wrap">
+    {% if items %}
+    <div class="cart">
+      <div class="cart__main">
+        <div class="cart__head">
+          <h2>{{ count }} article{{ count|pluralize }}</h2>
+          <a class="link" href="{% url 'shop:category' 'abonnements' %}">Continuer mes achats</a>
+        </div>
+        <ul class="cart__list">
+          {% for it in items %}
+          <li class="cline" data-reveal style="--i:{{ forloop.counter0 }};--accent:{{ it.product.color }}">
+            <a class="cline__media{% if it.color %} cline__media--case{% endif %}" href="{{ it.product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+              {% if it.image %}<img src="{{ it.image }}" alt="" width="96" height="120" loading="lazy">{% else %}<span>{{ it.product.initial }}</span>{% endif %}
+            </a>
+            <div class="cline__info">
+              <a class="cline__name" href="{{ it.product.get_absolute_url }}">{{ it.product.name }}</a>
+              <p class="cline__details">
+                {% if it.color %}<span class="cline__tag"><i style="background:{{ it.color.swatch }}"></i>{{ it.color.name }}</span>{% endif %}
+                {% if it.model %}<span class="cline__tag">{{ it.model }}</span>{% endif %}
+                {% if not it.color %}<span class="cline__tag">{{ it.plan.label }}, {{ it.plan.get_period_display }}</span>{% endif %}
+              </p>
+              <p class="cline__unit">{{ it.unit|fdj }} FDJ{% if it.qty > 1 %} l'unité{% endif %}</p>
+            </div>
+            <div class="cline__side">
+              <form class="qty" method="post" action="{% url 'shop:cart_update' %}" aria-label="Quantité de {{ it.product.name }}">
+                {% csrf_token %}<input type="hidden" name="ligne" value="{{ it.index }}">
+                <button class="qty__btn" type="submit" name="action" value="moins" aria-label="Retirer un">{% if it.qty > 1 %}−{% else %}{% icon "close" 14 %}{% endif %}</button>
+                <span class="qty__n" aria-live="polite">{{ it.qty }}</span>
+                <button class="qty__btn" type="submit" name="action" value="plus" aria-label="Ajouter un">+</button>
+              </form>
+              <b class="cline__total">{{ it.total|fdj }} <small>FDJ</small></b>
+              <form method="post" action="{% url 'shop:cart_update' %}">
+                {% csrf_token %}<input type="hidden" name="ligne" value="{{ it.index }}">
+                <button class="cline__remove" type="submit" name="action" value="retirer">Retirer</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <aside class="cart__aside" data-reveal="right">
+        <div class="cbox">
+          <h2 class="cbox__title">Récapitulatif</h2>
+          <dl class="cbox__lines">
+            {% for it in items %}<div><dt>{{ it.product.name }}{% if it.qty > 1 %} × {{ it.qty }}{% endif %}</dt><dd>{{ it.total|fdj }} FDJ</dd></div>{% endfor %}
+          </dl>
+          <div class="cbox__total"><span>Total</span><b>{{ total|fdj }} <small>FDJ</small></b></div>
+          <h3 class="cbox__pay">Avec quoi allez-vous payer ?</h3>
+          <div class="methods methods--cart">
+            {% for m in methods %}
+            <form method="post" action="{% url 'shop:cart_checkout' m.slug %}">
+              {% csrf_token %}
+              <button class="method" type="submit" style="--mc:{{ m.color }}">
+                <span class="paylogo"><img src="{{ m.logo_url }}" alt="" width="48" height="48"></span>
+                <span class="method__text"><span class="method__name">{{ m.name }}</span><span class="method__sub">Commander sur WhatsApp</span></span>
+                <span class="method__go" aria-hidden="true">{% icon "whatsapp" 18 %}</span>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+          <p class="secure-note">{% icon "lock" 16 %}<span>Rien n'est payé sur le site. Toute votre commande part sur le WhatsApp de Hakimi Shop, déjà écrite, et on vous répond avec les instructions de paiement.</span></p>
+        </div>
+      </aside>
+    </div>
+    {% else %}
+    <div class="cart-empty" data-reveal="scale">
+      <span class="cart-empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+      <h2>Votre panier est vide</h2>
+      <p>Ajoutez des abonnements et des coques, puis commandez tout en une seule fois sur WhatsApp.</p>
+      <div class="cart-empty__btns">
+        <a class="btn btn--lg" href="{% url 'shop:category' 'abonnements' %}">Les abonnements{% icon "arrow" 18 %}</a>
+        <a class="btn btn--ghost btn--lg" href="{% url 'shop:category' 'coques' %}">Les coques{% icon "arrow" 18 %}</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

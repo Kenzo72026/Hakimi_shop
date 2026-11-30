@@ -20,8 +20,10 @@
         <article class="receipt">
           <div class="receipt__ref"><span>Référence</span><b>{{ order.reference }}</b><span class="status status--{{ order.status }}">{{ order.get_status_display }}</span></div>
           <dl class="receipt__lines">
+            {% if not order.is_multi %}
             <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
             <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
+            {% endif %}
             {% if order.phone_model %}<div><dt>Modèle</dt><dd>{{ order.phone_model }}</dd></div>{% endif %}
             {% if order.color %}<div><dt>Couleur</dt><dd>{{ order.color }}</dd></div>{% endif %}
             <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}, au {{ order.paid_to_number }}</dd></div>
@@ -32,6 +34,11 @@
             {% if order.customer_email %}<div><dt>E-mail</dt><dd>{{ order.customer_email }}</dd></div>{% endif %}
             <div><dt>Reçue le</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
           </dl>
+          {% if order.is_multi %}
+          <ul class="rlines">
+            {% for it in order.lines %}<li><span><b>{{ it.product_name }}{% if it.quantity > 1 %} × {{ it.quantity }}{% endif %}</b><small>{{ it.details }}</small></span><em>{{ it.total|fdj }} FDJ</em></li>{% endfor %}
+          </ul>
+          {% endif %}
           <div class="receipt__total"><span>Montant attendu</span><b>{{ order.amount|fdj }} FDJ</b></div>
           {% if order.note %}<div class="receipt__note"><span>Message du client</span><p>{{ order.note|linebreaksbr }}</p></div>{% endif %}
         </article>

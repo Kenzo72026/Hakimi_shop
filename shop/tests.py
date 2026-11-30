@@ -107,9 +107,11 @@ class ShopTests(TestCase):
         self.place_order(PaymentMethod.objects.get(slug="d-money"))
         order = Order.objects.get()
         msg = notifications.order_message_for_admin(order, "http://site")
-        for part in [order.reference, "Abonnements", "Spotify Premium", "Compte Duo", "1 700 FDJ", "D-Money",
-                     f"http://site/gestion/commande/{order.reference}/"]:
+        for part in [order.reference, "Abonnements", "Spotify Premium", "Compte Duo", "1 700 FDJ", "D-Money"]:
             self.assertIn(part, msg)
+        # le client envoie ce message : jamais de lien vers l'espace de gestion
+        self.assertNotIn("gestion", msg)
+        self.assertNotIn("http", msg)
         self.assertNotIn("Nom :", msg)  # visiteur sans compte : pas de ligne vide
 
     def test_logged_in_customer_name_in_message(self):
@@ -213,6 +215,42 @@ class ShopTests(TestCase):
         r = self.client.get(reverse("shop:home"))
         self.assertContains(r, "Des coques à votre couleur")
         self.assertContains(r, "coque-gel-transparente")
+
+
+    # ------------------------------------------------------------ panier
+    def test_cart_several_items_one_whatsapp_order(self):
+        case = Product.objects.get(slug="coque-gel-transparente")
+        bleu = case.colors.get(name="Bleu")
+        case_plan = case.active_plans[0]
+        add = reverse("shop:cart_add")
+        # coque sans modèle d'iPhone : refusée
+        r = self.client.post(add, {"plan": case_plan.id, "couleur": bleu.pk}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(r.status_code, 400)
+        self.client.post(add, {"plan": self.plan.id}, HTTP_X_REQUESTED_WITH="fetch")
+        self.client.post(add, {"plan": case_plan.id, "couleur": bleu.pk, "modele": "iPhone 14"})
+        r = self.client.post(add, {"plan": case_plan.id, "couleur": bleu.pk, "modele": "iPhone 14"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(r.json()["count"], 3)
+        page = self.client.get(reverse("shop:cart"))
+        self.assertContains(page, "iPhone 14")
+        self.assertContains(page, "4 700")  # 1 700 + 2 × 1 500
+        self.client.post(reverse("shop:cart_checkout", args=["waafi"]))
+        order = Order.objects.get()
+        self.assertEqual((order.amount, order.item_count, order.items.count()), (4700, 3, 2))
+        msg = notifications.order_message_for_admin(order)
+        for part in ["*Spotify Premium*", "*Coque gel transparente* × 2", "iPhone 14, Bleu : 3 000 FDJ", "Total : *4 700 FDJ*", "Waafi"]:
+            self.assertIn(part, msg)
+        self.assertNotIn("http", msg)
+        self.assertEqual(self.client.get(reverse("shop:cart")).context["count"], 0)  # panier vidé
+
+    def test_cart_quantities_and_empty_checkout(self):
+        add = reverse("shop:cart_add")
+        self.client.post(add, {"plan": self.plan.id})
+        upd = reverse("shop:cart_update")
+        self.client.post(upd, {"ligne": 0, "action": "plus"})
+        self.assertEqual(self.client.get(reverse("shop:cart")).context["total"], 2 * self.plan.price)
+        self.client.post(upd, {"ligne": 0, "action": "retirer"})
+        self.client.post(reverse("shop:cart_checkout", args=["waafi"]))
+        self.assertEqual(Order.objects.count(), 0)
 
 
 class PhoneTests(TestCase):

@@ -4,6 +4,7 @@ import os
 
 from django.db.models import Count, Q
 
+from . import cart
 from .models import Announcement, Category, PaymentMethod, Product
 from .templatetags.shop_tags import fdj
 
@@ -38,6 +39,7 @@ def shop_globals(request):
     ]
     return {
         "ASSET_V": _asset_version(),
+        "cart_count": cart.count(request),
         "SHOP_NAME": settings.SHOP_NAME,
         "SHOP_ADMIN_WHATSAPP": settings.SHOP_ADMIN_WHATSAPP,
         "SHOP_PHONE_DISPLAY": settings.SHOP_PHONE_DISPLAY,

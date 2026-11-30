@@ -109,10 +109,12 @@
             </div>
           </fieldset>
           {% endif %}
-          <div class="plans__cta">
-            <button type="submit" class="btn btn--gold btn--lg btn--block magnetic" id="orderBtn">Commander <span id="orderPrice"></span>{% icon "arrow" 20 %}</button>
+          {% csrf_token %}
+          <div class="plans__cta plans__cta--duo">
+            <button type="button" class="btn btn--gold btn--lg btn--block" id="addBtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="add-label">Ajouter au panier</span> <span id="orderPrice"></span></button>
+            <button type="submit" class="btn btn--ghost btn--lg btn--block" id="orderBtn">Commander maintenant{% icon "arrow" 20 %}</button>
           </div>
-          <p class="secure-note">{% icon "lock" 16 %}<span>{% if product.on_order %}Article commandé pour vous : le délai de livraison vous est indiqué sur WhatsApp. {% endif %}Choisissez ensuite votre moyen de paiement : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
+          <p class="secure-note">{% icon "lock" 16 %}<span>{% if product.on_order %}Article commandé pour vous : le délai de livraison vous est indiqué sur WhatsApp. {% endif %}Ajoutez plusieurs articles au panier et commandez tout en une fois : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
         </form>
         {% else %}
         <div class="ask" data-reveal style="--i:3">
@@ -167,7 +169,7 @@
 {% if product.active_plans and not product.price_on_request %}
 <div class="buybar" id="buybar" aria-hidden="true">
   <span class="buybar__info"><b>{{ product.name }}</b><span id="buybarPrice"></span></span>
-  <button class="btn" type="button" id="buybarBtn" tabindex="-1">Commander</button>
+  <button class="btn" type="button" id="buybarBtn" tabindex="-1">Ajouter au panier</button>
 </div>
 {% endif %}
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Affiche agrandie"><button class="lightbox__close" type="button" aria-label="Fermer">×</button><img alt=""></div>

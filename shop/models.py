@@ -380,6 +380,54 @@ class Order(models.Model):
             digits = "253" + digits
         return digits
 
+    @property
+    def lines(self):
+        """Les articles de la commande (panier), ou l'article unique des commandes directes."""
+        items = list(self.items.all()) if self.pk else []
+        if items:
+            return items
+        return [OrderItem(product=self.product, product_name=self.product_name, plan_label=self.plan_label,
+                          color=self.color, phone_model=self.phone_model, unit_price=self.amount, quantity=1)]
+
+    @property
+    def is_multi(self):
+        return len(self.lines) > 1 or self.lines[0].quantity > 1
+
+    @property
+    def item_count(self):
+        return sum(line.quantity for line in self.lines)
+
+
+class OrderItem(models.Model):
+    """Un article du panier, figé au moment de la commande."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items", verbose_name="Commande")
+    product = models.ForeignKey(Product, null=True, on_delete=models.SET_NULL, related_name="+", verbose_name="Produit")
+    plan = models.ForeignKey(Plan, null=True, on_delete=models.SET_NULL, related_name="+", verbose_name="Offre")
+    product_name = models.CharField("Produit", max_length=120)
+    plan_label = models.CharField("Offre", max_length=120)
+    color = models.CharField("Couleur", max_length=60, blank=True)
+    phone_model = models.CharField("Modèle de téléphone", max_length=40, blank=True)
+    unit_price = models.PositiveIntegerField("Prix unitaire (FDJ)")
+    quantity = models.PositiveIntegerField("Quantité", default=1)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "Article"
+
+    def __str__(self):
+        return f"{self.product_name} × {self.quantity}"
+
+    @property
+    def total(self):
+        return self.unit_price * self.quantity
+
+    @property
+    def details(self):
+        if self.phone_model or self.color:  # coques : le modèle et la couleur suffisent
+            return ", ".join(x for x in [self.phone_model, self.color] if x)
+        return self.plan_label
+
 
 class CustomRequest(models.Model):
     """« Un abonnement que vous ne voyez pas ? » — demande personnalisée."""

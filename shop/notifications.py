@@ -33,24 +33,36 @@ def site_base(request=None):
     return ""
 
 
+NUMS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
+
+
 def order_message_for_admin(order, base=None):
-    """La commande complète, envoyée par le client sur le WhatsApp de Hakimi Shop."""
-    base = site_base() if base is None else base
+    """La commande complète, envoyée par le client sur le WhatsApp de Hakimi Shop.
+
+    Le message est écrit par le client : il ne contient aucun lien vers l'espace
+    de gestion (la référence suffit pour retrouver la commande)."""
     when = timezone.localtime(order.created_at) if order.created_at else timezone.localtime()
     method = order.payment_method.name if order.payment_method else "-"
     lines = ["Bonjour Hakimi Shop 👋", "Je souhaite passer cette commande :", ""]
-    if order.product and order.product.category_id:
-        lines.append(f"🗂️ Rubrique : {order.product.category.name}")
+    items = order.lines
+    if order.is_multi:
+        for i, it in enumerate(items):
+            num = NUMS[i] if i < len(NUMS) else f"{i + 1}."
+            qty = f" × {it.quantity}" if it.quantity > 1 else ""
+            lines.append(f"{num} *{it.product_name}*{qty}")
+            lines.append(f"      {it.details} : {fdj(it.total)}")
+        lines += ["", f"🛍️ Articles : {order.item_count}", f"💰 Total : *{fdj(order.amount)}*"]
+    else:
+        it = items[0]
+        if it.product and it.product.category_id:
+            lines.append(f"🗂️ Rubrique : {it.product.category.name}")
+        lines += [f"🛒 Produit : *{it.product_name}*", f"📦 Offre : {it.plan_label}"]
+        if it.phone_model:
+            lines.append(f"📱 Modèle : *{it.phone_model}*")
+        if it.color:
+            lines.append(f"🎨 Couleur : *{it.color}*")
+        lines.append(f"💰 Prix : *{fdj(order.amount)}*")
     lines += [
-        f"🛒 Produit : *{order.product_name}*",
-        f"📦 Offre : {order.plan_label}",
-    ]
-    if order.phone_model:
-        lines.append(f"📱 Modèle : *{order.phone_model}*")
-    if order.color:
-        lines.append(f"🎨 Couleur : *{order.color}*")
-    lines += [
-        f"💰 Prix : *{fdj(order.amount)}*",
         f"💳 Je paie avec : *{method}*",
         "",
         f"🔖 Référence : *{order.reference}*",
@@ -65,8 +77,6 @@ def order_message_for_admin(order, base=None):
     if order.note:
         lines.append(f"📝 Précisions : {order.note}")
     lines += ["", f"Merci de m'indiquer comment payer avec {method}."]
-    if base:
-        lines += ["", f"Commande : {base}{reverse('shop:manage_order', args=[order.reference])}"]
     return "\n".join(lines)
 
 

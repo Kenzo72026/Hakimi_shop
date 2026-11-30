@@ -358,9 +358,59 @@
       return r.dataset.url + (qs ? `?${qs}` : "");
     };
     planForm.addEventListener("submit", (e) => { e.preventDefault(); const u = target(); if (u) location.href = u; });
+
+    // ajout au panier : l'image s'envole vers le panier, la pastille compte les articles
+    const addBtn = $("#addBtn"), added = $("#added");
+    const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; };
+    const flyToCart = () => {
+      const src = $("#colorStage .cstage__img.is-on") || $(".product__poster img");
+      const dest = $$("[data-cart-count]").map((b) => b.parentElement).find(visible);
+      if (!src || !dest || reduce) return;
+      const a = src.getBoundingClientRect(), d = dest.getBoundingClientRect();
+      const w = Math.min(a.width, 160), h = w * (a.height / a.width);
+      const img = src.cloneNode(); img.removeAttribute("id"); img.className = "fly";
+      Object.assign(img.style, { left: a.left + a.width / 2 - w / 2 + "px", top: a.top + a.height / 2 - h / 2 + "px", width: w + "px", height: h + "px" });
+      document.body.appendChild(img);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const dx = d.left + d.width / 2 - (a.left + a.width / 2), dy = d.top + d.height / 2 - (a.top + a.height / 2);
+        img.style.transform = `translate(${dx}px, ${dy}px) scale(.12) rotate(-12deg)`; img.style.opacity = ".3";
+      }));
+      setTimeout(() => img.remove(), 900);
+    };
+    let addedTimer;
+    const addToCart = async (btn) => {
+      const r = current(); if (!r || !modelOk()) return;
+      const fd = new FormData();
+      fd.set("plan", r.value);
+      const c = colorRadios.find((x) => x.checked); if (c) fd.set("couleur", c.value);
+      if (model) fd.set("modele", model.value);
+      const tok = $("input[name=csrfmiddlewaretoken]", planForm); if (tok) fd.set("csrfmiddlewaretoken", tok.value);
+      btn.disabled = true;
+      let data = {};
+      try {
+        const res = await fetch(window.HK.cartAddUrl, { method: "POST", body: fd, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
+        data = await res.json();
+      } catch (_) { data = { ok: false, error: "Connexion impossible, réessayez." }; }
+      btn.disabled = false;
+      if (!data.ok) { alert(data.error || "Impossible d'ajouter ce produit."); return; }
+      flyToCart();
+      setTimeout(() => $$("[data-cart-count]").forEach((b) => {
+        b.textContent = data.count; b.dataset.n = data.count;
+        b.classList.remove("is-bump"); void b.offsetWidth; b.classList.add("is-bump");
+      }), reduce ? 0 : 700);
+      const label = $(".add-label", btn);
+      btn.classList.add("is-added"); if (label) label.textContent = "Ajouté au panier ✓";
+      setTimeout(() => { btn.classList.remove("is-added"); if (label) label.textContent = "Ajouter au panier"; }, 1800);
+      if (added) {
+        $("#addedName").textContent = data.name;
+        added.classList.add("is-on"); clearTimeout(addedTimer);
+        addedTimer = setTimeout(() => added.classList.remove("is-on"), 4200);
+      }
+    };
+    if (addBtn) addBtn.addEventListener("click", () => addToCart(addBtn));
     if (buybar) {
       const bbBtn = $("#buybarBtn");
-      bbBtn.addEventListener("click", () => { const u = target(); if (u) location.href = u; });
+      bbBtn.addEventListener("click", () => (addBtn ? addToCart(bbBtn) : (target() && (location.href = target()))));
       const check = raf(() => {
         const r = orderBtn.getBoundingClientRect();
         const on = getComputedStyle(buybar).display !== "none" && !(r.top < innerHeight - 160 && r.bottom > 0);

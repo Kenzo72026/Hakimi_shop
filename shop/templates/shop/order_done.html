@@ -47,19 +47,26 @@
           </div>
           <dl class="receipt__lines">
             <div><dt>Date</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
+            {% if order.is_multi %}<div><dt>Articles</dt><dd>{{ order.item_count }}</dd></div>{% else %}
             <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
             <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
             {% if order.phone_model %}<div><dt>Modèle</dt><dd>{{ order.phone_model }}</dd></div>{% endif %}
             {% if order.color %}<div><dt>Couleur</dt><dd>{{ order.color }}</dd></div>{% endif %}
+            {% endif %}
             <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}</dd></div>
             {% if order.customer_name or order.customer_phone %}<div><dt>Client</dt><dd>{{ order.customer_name }}{% if order.customer_name and order.customer_phone %}, {% endif %}{{ order.customer_phone }}</dd></div>{% endif %}
           </dl>
+          {% if order.is_multi %}
+          <ul class="rlines">
+            {% for it in order.lines %}<li><span><b>{{ it.product_name }}{% if it.quantity > 1 %} × {{ it.quantity }}{% endif %}</b><small>{{ it.details }}</small></span><em>{{ it.total|fdj }} FDJ</em></li>{% endfor %}
+          </ul>
+          {% endif %}
           <div class="receipt__total"><span>Total</span><b>{{ order.amount|fdj }} FDJ</b></div>
 
           <ol class="track" aria-label="Suivi">
             <li class="{% if order.status_step >= 1 %}is-on{% endif %}" data-step="1"><b>Commande envoyée</b><small>Sur le WhatsApp de Hakimi Shop</small></li>
             <li class="{% if order.status_step >= 2 %}is-on{% endif %}" data-step="2"><b>Paiement reçu</b><small>Réglé avec Hakimi Shop sur WhatsApp</small></li>
-            <li class="{% if order.status_step >= 3 %}is-on{% endif %}" data-step="3"><b>Abonnement activé</b><small>Vous êtes prévenu sur WhatsApp</small></li>
+            <li class="{% if order.status_step >= 3 %}is-on{% endif %}" data-step="3"><b>Livré / activé</b><small>Vous êtes prévenu sur WhatsApp</small></li>
           </ol>
 
           <p class="receipt__status" id="statusLine" role="status">

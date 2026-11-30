@@ -10,9 +10,10 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
-from . import notifications
+from . import cart, notifications
 from .forms import CustomRequestForm, LoginForm, SignupForm, TrackForm
-from .models import IPHONE_MODEL_NAMES, IPHONE_MODELS, Category, CustomRequest, Order, PaymentMethod, Plan, Product
+from .models import IPHONE_MODELS, Category, CustomRequest, Order, OrderItem, PaymentMethod, Plan, Product
+from .models import IPHONE_MODEL_NAMES
 from .universes import BY_KEY as UNIVERSE_BY_KEY
 from .universes import with_products as universes_with_products
 from .utils import rate_limited
@@ -170,6 +171,92 @@ def checkout_send(request, plan_id, method_slug):
         customer_name=(user.get_full_name() or user.first_name) if user else "",
         customer_email=user.email if user else "",
     )
+    notifications.notify_new_order(order, notifications.site_base(request))
+    mine = request.session.get("my_orders", [])
+    request.session["my_orders"] = ([order.reference] + mine)[:30]
+    request.session["just_ordered"] = order.reference
+    return redirect(order.get_absolute_url())
+
+
+# ------------------------------------------------------------------ panier
+def _wants_json(request):
+    return request.headers.get("x-requested-with") == "fetch" or "application/json" in request.headers.get("accept", "")
+
+
+@require_POST
+def cart_add(request):
+    """Ajoute une offre au panier (avec couleur et modèle d'iPhone pour les coques)."""
+    plan_id = request.POST.get("plan", "")
+    plan = get_object_or_404(Plan.objects.select_related("product", "product__category").prefetch_related("product__colors"),
+                             pk=int(plan_id) if plan_id.isdigit() else 0, is_active=True, product__is_active=True)
+    color = _pick_color(plan.product, request.POST.get("couleur"))
+    model = request.POST.get("modele", "")
+    error = cart.validate(plan, color, model) or (None if cart.add(request, plan, color, model) else "Votre panier est plein.")
+    if _wants_json(request):
+        if error:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        return JsonResponse({"ok": True, "count": cart.count(request), "name": plan.product.name})
+    if error:
+        messages.error(request, error)
+        return redirect(plan.product.get_absolute_url())
+    messages.success(request, f"{plan.product.name} ajouté au panier.")
+    return redirect("shop:cart")
+
+
+def cart_view(request):
+    items = cart.lines(request)
+    return render(request, "shop/cart.html", {
+        "items": items, "total": sum(i["total"] for i in items), "count": sum(i["qty"] for i in items),
+        "methods": PaymentMethod.objects.filter(is_active=True),
+    })
+
+
+@require_POST
+def cart_update(request):
+    index = request.POST.get("ligne", "")
+    if index.isdigit():
+        cart.update(request, int(index), request.POST.get("action", ""))
+    return redirect("shop:cart")
+
+
+@require_POST
+def cart_checkout(request, method_slug):
+    """Le client touche son moyen de paiement : tout le panier part sur WhatsApp."""
+    method = get_object_or_404(PaymentMethod, slug=method_slug, is_active=True)
+    items = cart.lines(request)
+    if not items:
+        messages.error(request, "Votre panier est vide.")
+        return redirect("shop:cart")
+    if rate_limited(request, "order", limit=15):
+        messages.error(request, RATE_MSG)
+        return redirect("shop:cart")
+    user = request.user if request.user.is_authenticated else None
+    first = items[0]
+    count = sum(i["qty"] for i in items)
+    single = len(items) == 1
+    order = Order.objects.create(
+        user=user,
+        product=first["product"] if single else None,
+        plan=first["plan"] if single else None,
+        product_name=first["product"].name if single else f"Panier de {count} articles",
+        plan_label=(f"{first['plan'].label} ({first['plan'].get_period_display()})" if single
+                    else ", ".join(i["product"].name for i in items))[:120],
+        amount=sum(i["total"] for i in items),
+        color=first["color"].name if single and first["color"] else "",
+        phone_model=first["model"] if single else "",
+        payment_method=method,
+        paid_to_number=method.merchant_number,
+        customer_name=(user.get_full_name() or user.first_name) if user else "",
+        customer_email=user.email if user else "",
+    )
+    OrderItem.objects.bulk_create([
+        OrderItem(order=order, product=i["product"], plan=i["plan"], product_name=i["product"].name,
+                  plan_label=f"{i['plan'].label} ({i['plan'].get_period_display()})",
+                  color=i["color"].name if i["color"] else "", phone_model=i["model"],
+                  unit_price=i["unit"], quantity=i["qty"])
+        for i in items
+    ])
+    cart.clear(request)
     notifications.notify_new_order(order, notifications.site_base(request))
     mine = request.session.get("my_orders", [])
     request.session["my_orders"] = ([order.reference] + mine)[:30]
