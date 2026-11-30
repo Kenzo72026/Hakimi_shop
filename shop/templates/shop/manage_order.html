@@ -22,6 +22,7 @@
           <dl class="receipt__lines">
             <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
             <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
+            {% if order.color %}<div><dt>Couleur</dt><dd>{{ order.color }}</dd></div>{% endif %}
             <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}, au {{ order.paid_to_number }}</dd></div>
             <div><dt>Client</dt><dd>{{ order.customer_name }}{% if order.user %} (compte {{ order.user.username }}){% endif %}</dd></div>
             <div><dt>Téléphone</dt><dd>{{ order.customer_phone }}</dd></div>

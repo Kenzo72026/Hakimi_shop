@@ -1366,3 +1366,100 @@ main { position: relative; z-index: 1; }
   .shelf__track { gap: 12px; }
   .phone { width: min(290px, 84%); }
 }
+
+/* =====================================================================
+   COQUES : choix de la couleur
+   ===================================================================== */
+.cstage { position: relative; width: min(100%, 460px); aspect-ratio: 4 / 5; border-radius: 28px; overflow: hidden; background: #e9e6e0;
+  box-shadow: 0 60px 100px -40px #000, 0 0 0 1px rgba(255, 255, 255, .12); }
+.cstage__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); filter: blur(6px);
+  transition: opacity .6s var(--ease), transform 1s var(--ease), filter .6s var(--ease); }
+.cstage__img.is-on { opacity: 1; transform: none; filter: none; }
+.cstage__name { position: absolute; left: 14px; bottom: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px 8px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, .92); color: var(--ink); font-weight: 600; font-size: .86rem; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.cstage__name i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(10, 12, 22, .15); }
+.cstage__name.is-pop { animation: namePop .5s var(--spring); }
+@keyframes namePop { from { transform: scale(.85); opacity: .4; } }
+.cstage__count { position: absolute; right: 14px; top: 14px; z-index: 2; padding: 6px 12px; border-radius: 999px; background: rgba(10, 12, 22, .72); color: #fff; font-size: .74rem; font-weight: 600; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.cthumbs { display: flex; gap: 10px; margin-top: 16px; max-width: min(100%, 460px); overflow-x: auto; padding: 4px; scrollbar-width: none; }
+.cthumbs::-webkit-scrollbar { display: none; }
+.cthumb { flex: none; width: 64px; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; opacity: .55; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); transition: opacity .3s, transform .4s var(--spring), box-shadow .3s; }
+.cthumb img { width: 100%; height: 100%; object-fit: cover; }
+.cthumb:hover { opacity: .9; transform: translateY(-3px); }
+.cthumb.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--gold), 0 10px 20px -10px #000; }
+
+.colors { border: 0; margin: 0 0 26px; padding: 0; }
+.colors .plans__title { font-size: 1.25rem; }
+.colors__name { color: var(--gold); }
+.colors__list { display: flex; flex-wrap: wrap; gap: 12px; }
+.color { position: relative; cursor: pointer; }
+.color input { position: absolute; opacity: 0; pointer-events: none; }
+.color__dot { display: block; width: 46px; height: 46px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .25), 0 8px 18px -8px rgba(0, 0, 0, .7);
+  transition: transform .4s var(--spring), box-shadow .3s; }
+.color:hover .color__dot { transform: scale(1.08); }
+.color input:checked + .color__dot { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--gold), 0 10px 22px -8px rgba(0, 0, 0, .7); transform: scale(1.06); }
+.color input:focus-visible + .color__dot { outline: 3px solid var(--blue-2); outline-offset: 5px; }
+.oneprice { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 22px; border-radius: 20px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+.oneprice__amount { font-size: 1rem; color: rgba(255, 255, 255, .7); }
+.oneprice__amount b { font: 700 2.4rem/1 var(--display); color: var(--gold); letter-spacing: -.03em; }
+.oneprice__note { font-size: .86rem; color: rgba(255, 255, 255, .6); }
+.product__backdrop--soft { filter: blur(80px) saturate(1.3) brightness(.32); transition: background-image .6s; }
+
+.pc__dots { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.pc__dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(10, 12, 22, .15); }
+.pc__dots small { margin-left: 4px; font-size: .72rem; color: var(--slate); }
+.summary__thumb--case { aspect-ratio: 4 / 5; }
+.summary__color { display: inline-flex; align-items: center; gap: 8px; }
+.summary__color i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(10, 12, 22, .2); }
+
+@media (max-width: 960px) {
+  .cstage { width: min(86%, 400px); }
+  .cthumbs { justify-content: center; }
+}
+@media (max-width: 640px) {
+  .cstage { width: 100%; border-radius: 22px; }
+  .cthumb { width: 56px; }
+  .color__dot { width: 42px; height: 42px; }
+  .pc__dots i { width: 12px; height: 12px; }
+}
+
+/* ---------------------------------------------------------------- accueil : coques sur commande */
+.cases-sec { position: relative; overflow: hidden; isolation: isolate; }
+.cases-sec__glow { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 60% at 85% 10%, rgba(249, 115, 22, .22), transparent 70%), radial-gradient(45% 55% at 5% 90%, rgba(244, 114, 182, .2), transparent 70%), radial-gradient(40% 50% at 50% 50%, rgba(96, 165, 250, .12), transparent 70%); }
+.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
+.case { --accent: var(--gold); display: flex; flex-direction: column; border-radius: 26px; padding: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+  transition: transform .5s var(--ease), background .4s, border-color .4s, box-shadow .5s var(--ease); }
+.case:hover { transform: translateY(-8px); background: rgba(255, 255, 255, .08); border-color: color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 40px 70px -40px color-mix(in srgb, var(--accent) 70%, #000); }
+.case__media { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #e9e6e0; }
+.case__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08); transition: opacity .55s var(--ease), transform .9s var(--ease); }
+.case__img.is-on { opacity: 1; transform: none; }
+.case:hover .case__img.is-on { transform: scale(1.04); }
+.case__badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 5px 11px; border-radius: 999px; background: rgba(10, 12, 22, .72); color: #fff; font-size: .72rem; font-weight: 600; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.case__body { display: grid; gap: 6px; padding: 16px 8px 6px; flex: 1; align-content: start; }
+.case__swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.case__sw { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .25); transition: transform .35s var(--spring), box-shadow .3s; }
+.case__sw:hover { transform: scale(1.15); }
+.case__sw.is-on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); }
+.case__name { font: 700 1.15rem/1.2 var(--display); letter-spacing: -.015em; color: #fff; }
+.case__line { font-size: .84rem; color: var(--muted); line-height: 1.45; }
+.case__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.case__price { color: var(--muted); font-size: .8rem; }
+.case__price b { font: 700 1.5rem var(--display); color: var(--gold); letter-spacing: -.02em; }
+.case__go { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: .8rem; font-weight: 600; transition: background .3s, color .3s; }
+.case__go:hover { background: var(--gold); }
+.door__fan--cases img { aspect-ratio: 4 / 5; object-fit: cover; }
+@media (max-width: 1100px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .cases { gap: 10px; }
+  .case { border-radius: 20px; padding: 6px; }
+  .case__media { border-radius: 14px; }
+  .case__body { padding: 12px 4px 4px; }
+  .case__line { display: none; }
+  .case__name { font-size: 1rem; }
+  .case__sw { width: 22px; height: 22px; }
+  .case__foot { flex-direction: column; align-items: stretch; }
+  .case__go { justify-content: center; }
+}
+@media (max-width: 640px) { .pc__dots small { display: none; } }

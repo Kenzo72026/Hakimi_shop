@@ -44,6 +44,10 @@ def order_message_for_admin(order, base=None):
     lines += [
         f"🛒 Produit : *{order.product_name}*",
         f"📦 Offre : {order.plan_label}",
+    ]
+    if order.color:
+        lines.append(f"🎨 Couleur : *{order.color}*")
+    lines += [
         f"💰 Prix : *{fdj(order.amount)}*",
         f"💳 Je paie avec : *{method}*",
         "",

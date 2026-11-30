@@ -23,7 +23,16 @@ ACTIVE_PLANS = Prefetch("plans", queryset=Plan.objects.filter(is_active=True))
 
 
 def _products():
-    return Product.objects.filter(is_active=True, category__is_active=True).select_related("category").prefetch_related(ACTIVE_PLANS)
+    return (Product.objects.filter(is_active=True, category__is_active=True)
+            .select_related("category").prefetch_related(ACTIVE_PLANS, "colors"))
+
+
+def _pick_color(product, value):
+    """La couleur choisie par le client (ou la première disponible)."""
+    colors = product.active_colors
+    if not colors:
+        return None
+    return next((c for c in colors if str(c.pk) == str(value)), colors[0])
 
 
 def home(request):
@@ -33,14 +42,18 @@ def home(request):
     request.session["welcomed"] = True
     categories = Category.objects.filter(is_active=True).annotate(n=Count("products", filter=Q(products__is_active=True)))
     featured = _products().filter(is_featured=True)[:12]
-    posters = list(_products().exclude(poster_static="", poster="").order_by("order"))
-    # la vitrine : les affiches en vedette d'abord
-    spotlight = ([p for p in posters if p.is_featured] + [p for p in posters if not p.is_featured])[:7]
+    posters = list(_products().filter(category__slug="abonnements").exclude(poster_static="", poster="").order_by("order"))
+    cases = list(_products().filter(category__slug="coques").exclude(poster_static="", poster="").order_by("order"))
+    # la vitrine : les abonnements en vedette, avec des coques glissées entre eux
+    subs = ([p for p in posters if p.is_featured] + [p for p in posters if not p.is_featured])[:6]
+    spotlight = subs[:2] + cases[:1] + subs[2:4] + cases[1:2] + subs[4:6] + cases[2:3]
+    # l'étagère animée : abonnements et coques mélangés
+    shelf = [x for pair in zip(posters, cases + [None] * len(posters)) for x in pair if x]
     return render(
         request,
         "shop/home.html",
         {"categories": categories, "featured": featured, "show_welcome": show_welcome, "force_welcome": force_welcome, "spotlight": spotlight,
-         "posters": posters, "universes": universes_with_products(posters)},
+         "posters": posters, "cases": cases, "shelf": shelf, "universes": universes_with_products(posters)},
     )
 
 
@@ -116,9 +129,10 @@ def product(request, slug):
 
 
 def checkout_method(request, plan_id):
-    plan = get_object_or_404(Plan.objects.select_related("product", "product__category"), pk=plan_id, is_active=True, product__is_active=True)
+    plan = get_object_or_404(Plan.objects.select_related("product", "product__category").prefetch_related("product__colors"), pk=plan_id, is_active=True, product__is_active=True)
     methods = PaymentMethod.objects.filter(is_active=True)
-    return render(request, "shop/checkout_method.html", {"plan": plan, "product": plan.product, "methods": methods})
+    color = _pick_color(plan.product, request.GET.get("couleur"))
+    return render(request, "shop/checkout_method.html", {"plan": plan, "product": plan.product, "methods": methods, "color": color})
 
 
 @require_POST
@@ -126,12 +140,13 @@ def checkout_send(request, plan_id, method_slug):
     """Le client choisit son moyen de paiement : la commande est enregistrée
     puis envoyée telle quelle sur le WhatsApp de Hakimi Shop. Le paiement se règle
     ensuite dans la conversation : rien n'est payé sur le site."""
-    plan = get_object_or_404(Plan.objects.select_related("product"), pk=plan_id, is_active=True, product__is_active=True)
+    plan = get_object_or_404(Plan.objects.select_related("product").prefetch_related("product__colors"), pk=plan_id, is_active=True, product__is_active=True)
     method = get_object_or_404(PaymentMethod, slug=method_slug, is_active=True)
     if rate_limited(request, "order", limit=15):
         messages.error(request, RATE_MSG)
         return redirect("shop:checkout_method", plan_id=plan.id)
     user = request.user if request.user.is_authenticated else None
+    color = _pick_color(plan.product, request.POST.get("couleur"))
     order = Order.objects.create(
         user=user,
         product=plan.product,
@@ -139,6 +154,7 @@ def checkout_send(request, plan_id, method_slug):
         product_name=plan.product.name,
         plan_label=f"{plan.label} ({plan.get_period_display()})",
         amount=plan.price,
+        color=color.name if color else "",
         payment_method=method,
         paid_to_number=method.merchant_number,
         customer_name=(user.get_full_name() or user.first_name) if user else "",

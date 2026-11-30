@@ -7,7 +7,7 @@ Sans --reset, les modifications faites dans l'admin (prix, numéros…) ne sont 
 """
 from django.core.management.base import BaseCommand
 
-from shop.models import Announcement, Category, PaymentMethod, Plan, Product
+from shop.models import Announcement, Category, PaymentMethod, Plan, Product, ProductColor
 
 P = "img/posters/"
 
@@ -18,7 +18,7 @@ CATEGORIES = [
          cover_static=P + "abonnements-2.jpg", color_from="#1d4ed8", color_to="#f5c542"),
     dict(slug="coques", name="Coques de téléphone", icon="🛡️", order=2,
          tagline="Protégez votre téléphone avec style",
-         description="Coques, verres trempés et protections pour iPhone, Samsung, Xiaomi…",
+         description="Coques MagSafe, cristal, gel ou porte-carte, en plusieurs couleurs, commandées pour vous.",
          cover_static="", color_from="#7c3aed", color_to="#ec4899"),
 ]
 
@@ -83,17 +83,29 @@ SUBS = [
      [], {"price_on_request": True}),
 ]
 
+# Coques « sur commande » : une photo par couleur, même prix pour toutes les couleurs d'un modèle
 COQUES = [
-    ("coque-iphone-silicone", "Coque iPhone silicone", "Douce, fine et colorée", "🍎", "#f43f5e", "#1a0208"),
-    ("coque-samsung-antichoc", "Coque Samsung antichoc", "Protection renforcée des coins", "🛡️", "#6366f1", "#05051a"),
-    ("coque-magsafe-transparente", "Coque MagSafe transparente", "Compatible chargeurs magnétiques", "🧲", "#38bdf8", "#021018"),
-    ("verre-trempe", "Verre trempé", "Protection d'écran 9H", "💎", "#a3e635", "#0a1402"),
-    ("coque-personnalisee", "Coque personnalisée", "Votre photo ou votre nom sur la coque", "🎨", "#f59e0b", "#1a1002"),
+    ("coque-magsafe-bicolore", "Coque MagSafe bicolore", "Dos transparent, contour coloré et anneau magnétique", 2000, "#f97316",
+     ["Compatible MagSafe : chargeurs et accessoires magnétiques", "Dos transparent qui laisse voir votre téléphone",
+      "Contour antichoc et protection de l'appareil photo", "Boutons colorés assortis"],
+     [("Gris", "#a3a8b3", ""), ("Orange", "#f97316", ""), ("Bleu nuit", "#25325a", ""),
+      ("Blanc et orange", "#f4efe6", "#f97316"), ("Blanc et rose", "#f4efe6", "#f472b6"), ("Noir et rose", "#15161c", "#f9a8d4")]),
+    ("coque-magsafe-cristal", "Coque MagSafe cristal", "Transparente et teintée, avec anneau magnétique", 2000, "#60a5fa",
+     ["Compatible MagSafe : chargeurs et accessoires magnétiques", "Effet cristal teinté, ne jaunit pas",
+      "Bords renforcés contre les chutes", "Protection surélevée de l'appareil photo"],
+     [("Bleu", "#60a5fa", ""), ("Rose", "#f9a8d4", ""), ("Noir", "#1b1b1f", ""), ("Transparent", "#e9edf3", ""), ("Bordeaux", "#5b1a2e", "")]),
+    ("coque-porte-carte-fleurie", "Coque porte-carte fleurie", "Avec poche à carte et dragonne assortie", 2500, "#ea580c",
+     ["Poche pour une carte au dos", "Fleurs en relief", "Dragonne assortie pour la porter au poignet", "Dos transparent et protection de l'appareil photo"],
+     [("Bordeaux", "#7a1a2c", ""), ("Bleu ciel", "#93c5fd", ""), ("Orange", "#ea580c", "")]),
+    ("coque-gel-transparente", "Coque gel transparente", "Souple et colorée, contour d'appareil photo contrasté", 1500, "#f472b6",
+     ["Gel souple et léger", "Couleur translucide", "Contour de l'appareil photo contrasté", "Coins renforcés"],
+     [("Rose", "#f472b6", ""), ("Bleu", "#60a5fa", ""), ("Violet", "#7e1f5c", "")]),
 ]
 
 REMOVED = [
     "disney-plus", "apple-tv-plus", "microsoft-365", "tidal", "xbox-game-pass", "playstation-plus", "canva-pro",
-    "youtube-premium", "iphone", "samsung-galaxy", "xiaomi-redmi", "ecouteurs", "chargeurs", "montres-connectees",
+    "youtube-premium", "iphone",
+    "coque-iphone-silicone", "coque-samsung-antichoc", "coque-magsafe-transparente", "verre-trempe", "coque-personnalisee", "samsung-galaxy", "xiaomi-redmi", "ecouteurs", "chargeurs", "montres-connectees",
 ]
 
 PAYMENTS = [
@@ -114,6 +126,9 @@ ANNOUNCEMENTS = [
     ("⚽", "FotMob+ toute l'année pour 1 500 FDJ", "fotmob-plus"),
     ("👻", "Snapchat+ : 2 000 FDJ l'année seulement", "snapchat-plus"),
     ("💎", "CapCut Ultra 8 000 FDJ au lieu de 10 000 FDJ", "capcut-ultra"),
+    ("📱", "Nouveau : coques MagSafe dès 2 000 FDJ, jusqu'à 6 couleurs", "coque-magsafe-bicolore"),
+    ("🌸", "Coque porte-carte fleurie avec dragonne : 2 500 FDJ", "coque-porte-carte-fleurie"),
+    ("💧", "Coque gel transparente à seulement 1 500 FDJ", "coque-gel-transparente"),
     ("⚡", "Activation rapide • Service client 24h/24 - 7j/7", None),
 ]
 
@@ -156,16 +171,23 @@ class Command(BaseCommand):
                     defaults=dict(period=period, price=price, old_price=old, highlight=hl, details=details, order=j),
                 )
 
-        def simple(items, cat, start):
-            for i, (slug, name, tagline, icon, color, color2) in enumerate(items):
-                put(
-                    Product,
-                    slug=slug,
-                    defaults=dict(category=cats[cat], name=name, tagline=tagline, icon=icon, color=color, color2=color2,
-                                  price_on_request=True, order=start + i),
-                )
+        for i, (slug, name, tagline, price, color, features, colors) in enumerate(COQUES):
+            prod, created = put(
+                Product,
+                slug=slug,
+                defaults=dict(category=cats["coques"], name=name, tagline=tagline, color=color, color2="#0b1020",
+                              poster_static=f"img/coques/{slug}/1.webp", on_order=True, badge="Sur commande",
+                              features="\n".join(features), order=i),
+            )
+            if created or reset:
+                put(Plan, product=prod, label="Coque", defaults=dict(period="unique", price=price, highlight=True, order=0))
+            for j, (cname, hex1, hex2) in enumerate(colors, 1):
+                put(ProductColor, product=prod, name=cname,
+                    defaults=dict(hex=hex1, hex2=hex2, image_static=f"img/coques/{slug}/{j}.webp", order=j))
 
-        simple(COQUES, "coques", 0)
+        # ancienne description des coques (créée avant l'arrivée des coques sur commande)
+        Category.objects.filter(slug="coques", description__startswith="Coques, verres trempés").update(
+            description="Coques MagSafe, cristal, gel ou porte-carte, en plusieurs couleurs, commandées pour vous.")
 
         # retirés du catalogue : appareils mobiles et abonnements sans affiche
         Product.objects.filter(slug__in=REMOVED).delete()

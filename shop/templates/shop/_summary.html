@@ -1,13 +1,18 @@
 {% load shop_tags %}<aside class="summary" data-reveal="right" aria-label="Votre commande" style="--accent:{{ product.color }}">
   <div class="summary__head">
-    <span class="summary__thumb">{% if product.poster_url %}<img src="{{ product.thumb_url }}" alt="" width="64" height="96">{% endif %}</span>
-    <span><b>{{ product.name }}</b><small>{{ plan.label }}, {{ plan.get_period_display }}</small></span>
+    <span class="summary__thumb{% if color %} summary__thumb--case{% endif %}">{% if color %}<img src="{{ color.thumb_url }}" alt="" width="64" height="80">{% elif product.poster_url %}<img src="{{ product.thumb_url }}" alt="" width="64" height="96">{% endif %}</span>
+    <span><b>{{ product.name }}</b><small>{% if color %}Couleur {{ color.name }}{% else %}{{ plan.label }}, {{ plan.get_period_display }}{% endif %}</small></span>
   </div>
   <div class="summary__rows">
+    {% if color %}
+    <div class="summary__row"><span>Couleur</span><b class="summary__color"><i style="background:{{ color.swatch }}"></i>{{ color.name }}</b></div>
+    <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}En stock{% endif %}</b></div>
+    {% else %}
     <div class="summary__row"><span>Offre</span><b>{{ plan.label }}</b></div>
     <div class="summary__row"><span>Durée</span><b>{{ plan.get_period_display|capfirst }}</b></div>
+    {% endif %}
     {% if method %}<div class="summary__row"><span>Paiement</span><b>{{ method.name }}</b></div>{% endif %}
   </div>
   <div class="summary__total"><span>Prix</span><b>{{ plan.price|fdj }} FDJ</b></div>
-  <a class="summary__edit" href="{{ product.get_absolute_url }}">Changer d'offre</a>
+  <a class="summary__edit" href="{{ product.get_absolute_url }}">{% if color %}Changer de couleur{% else %}Changer d'offre{% endif %}</a>
 </aside>

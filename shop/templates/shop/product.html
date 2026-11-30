@@ -6,14 +6,23 @@
 {% block og_image %}{% if product.poster_url %}{{ request.scheme }}://{{ request.get_host }}{{ product.poster_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 <section class="product tone-dark" style="--accent:{{ product.color }}">
-  {% if product.poster_url %}<span class="product__backdrop" aria-hidden="true" style="background-image:url('{{ product.thumb_url }}')"></span>{% else %}{% include "shop/_photo.html" with name="cat-"|add:product.category.slug tone="duo" veil="left" eager=True %}{% endif %}
+  {% if product.poster_url %}<span class="product__backdrop{% if product.active_colors %} product__backdrop--soft{% endif %}" id="productBackdrop" aria-hidden="true" style="background-image:url('{{ product.thumb_url }}')"></span>{% else %}{% include "shop/_photo.html" with name="cat-"|add:product.category.slug tone="duo" veil="left" eager=True %}{% endif %}
   <div class="product__aura" aria-hidden="true"></div>
   <div class="wrap">
     <nav class="crumbs" aria-label="Fil d'Ariane"><a href="{% url 'shop:home' %}">Accueil</a>{% icon "chev" 14 %}<a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>{% icon "chev" 14 %}<span aria-current="page">{{ product.name }}</span></nav>
 
     <div class="product__grid">
       <div class="product__visual">
-        {% if product.poster_url %}
+        {% if product.active_colors %}
+          <div class="cstage" id="colorStage" style="view-transition-name: {{ product.vt_name }}">
+            {% for c in product.active_colors %}<img class="cstage__img{% if forloop.first %} is-on{% endif %}" src="{{ c.image_url }}" data-color="{{ c.pk }}" alt="{{ product.name }}, couleur {{ c.name }}" width="1000" height="1250"{% if not forloop.first %} loading="lazy"{% else %} fetchpriority="high"{% endif %} decoding="async">{% endfor %}
+            <span class="cstage__name" aria-hidden="true"><i style="background:{{ product.active_colors.0.swatch }}" id="colorStageDot"></i><span id="colorStageName">{{ product.active_colors.0.name }}</span></span>
+            <span class="cstage__count" aria-hidden="true">{{ product.active_colors|length }} couleurs</span>
+          </div>
+          <div class="cthumbs" aria-label="Photos par couleur">
+            {% for c in product.active_colors %}<button class="cthumb{% if forloop.first %} is-on{% endif %}" type="button" data-pick="{{ c.pk }}" aria-label="Voir la couleur {{ c.name }}"><img src="{{ c.thumb_url }}" alt="" width="96" height="120" loading="lazy"></button>{% endfor %}
+          </div>
+        {% elif product.poster_url %}
           <button class="product__poster" type="button" data-zoom="{{ product.hd_url }}" aria-label="Agrandir l'affiche {{ product.name }}" style="view-transition-name: {{ product.vt_name }}" data-tilt data-cursor="Zoom">
             <img src="{{ product.thumb2x_url }}" srcset="{{ product.thumb2x_url }} 960w, {{ product.hd_url }} 1440w" sizes="(max-width: 960px) 80vw, 460px" alt="Affiche {{ product.name }}" width="960" height="1440" fetchpriority="high">
             <span class="product__zoom">{% icon "zoom" 16 %}Agrandir</span>
@@ -40,6 +49,28 @@
 
         {% if product.active_plans and not product.price_on_request %}
         <form class="plans" method="get" id="planForm" data-reveal style="--i:3">
+          {% if product.active_colors %}
+          <fieldset class="colors">
+            <legend class="plans__title">Couleur : <span class="colors__name" id="colorName">{{ product.active_colors.0.name }}</span></legend>
+            <div class="colors__list">
+              {% for c in product.active_colors %}
+              <label class="color" title="{{ c.name }}">
+                <input type="radio" name="couleur" value="{{ c.pk }}" data-name="{{ c.name }}" data-swatch="{{ c.swatch }}"{% if forloop.first %} checked{% endif %}>
+                <span class="color__dot" style="--sw:{{ c.swatch }}"></span><span class="sr-only">{{ c.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% endif %}
+          {% if product.active_colors and product.active_plans|length == 1 %}
+          {% with plan=product.active_plans.0 %}
+          <input type="radio" name="plan" value="{{ plan.id }}" data-url="{% url 'shop:checkout_method' plan.id %}" data-price="{{ plan.price|fdj }}" checked hidden>
+          <div class="oneprice">
+            <span class="oneprice__amount"><b>{{ plan.price|fdj }}</b> FDJ</span>
+            <span class="oneprice__note">Même prix pour toutes les couleurs</span>
+          </div>
+          {% endwith %}
+          {% else %}
           <fieldset>
             <legend class="plans__title">Choisissez votre offre</legend>
             <div class="plans__list">
@@ -62,10 +93,11 @@
               {% endfor %}
             </div>
           </fieldset>
+          {% endif %}
           <div class="plans__cta">
             <button type="submit" class="btn btn--gold btn--lg btn--block magnetic" id="orderBtn">Commander <span id="orderPrice"></span>{% icon "arrow" 20 %}</button>
           </div>
-          <p class="secure-note">{% icon "lock" 16 %}<span>Choisissez ensuite votre moyen de paiement : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
+          <p class="secure-note">{% icon "lock" 16 %}<span>{% if product.on_order %}Article commandé pour vous : le délai de livraison vous est indiqué sur WhatsApp. {% endif %}Choisissez ensuite votre moyen de paiement : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
         </form>
         {% else %}
         <div class="ask" data-reveal style="--i:3">
@@ -79,8 +111,13 @@
         {% endif %}
 
         <div class="assure" data-reveal style="--i:4">
+          {% if product.on_order %}
+          <div><b>Sur commande</b>Délai de livraison indiqué sur WhatsApp</div>
+          <div><b>{{ product.active_colors|length }} couleurs</b>Toutes au même prix</div>
+          {% else %}
           <div><b>Le jour même</b>Activé dès la vérification du paiement</div>
           <div><b>Suivi en direct</b>Votre reçu se met à jour seul</div>
+          {% endif %}
           <div><b>Aide 7 j/7</b>Une vraie personne sur WhatsApp</div>
         </div>
       </div>

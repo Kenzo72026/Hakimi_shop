@@ -36,12 +36,12 @@
   <div class="hx__lines" aria-hidden="true"></div>
   <div class="wrap hx__grid">
     <div class="hx__text">
-      <p class="hx__eyebrow" data-reveal><b>En ligne</b>Abonnements premium, livrés à Djibouti</p>
-      <h1 class="hx__title split" id="heroTitle" aria-label="Vos abonnements préférés, activés le jour même."><span class="ln" aria-hidden="true"><span style="--i:0">Vos abonnements</span></span><span class="ln" aria-hidden="true"><span style="--i:1">préférés, <em>activés</em></span></span><span class="ln" aria-hidden="true"><span style="--i:2"><em>le jour même.</em></span></span></h1>
-      <p class="hx__sub" data-reveal style="--i:3">Netflix, Spotify, ChatGPT, iCloud+ et bien d'autres. Choisissez votre offre, payez avec votre mobile money et profitez dès aujourd'hui.</p>
+      <p class="hx__eyebrow" data-reveal><b>En ligne</b>Abonnements premium et coques, à Djibouti</p>
+      <h1 class="hx__title split" id="heroTitle" aria-label="Tout ce que tu aimes, au même endroit."><span class="ln" aria-hidden="true"><span style="--i:0">Tout ce que</span></span><span class="ln" aria-hidden="true"><span style="--i:1">tu aimes, <em>au</em></span></span><span class="ln" aria-hidden="true"><span style="--i:2"><em>même endroit.</em></span></span></h1>
+      <p class="hx__sub" data-reveal style="--i:3">Netflix, Spotify, ChatGPT, iCloud+… et des coques de téléphone stylées, dans toutes les couleurs. Payez avec votre mobile money, on s'occupe du reste.</p>
       <div class="hx__cta" data-reveal style="--i:4">
-        <a class="btn btn--gold btn--lg magnetic" href="{% url 'shop:category' 'abonnements' %}">Voir les abonnements{% icon "arrow" 20 %}</a>
-        <button class="btn btn--ghost btn--lg" type="button" data-open-finder>{% icon "search" 18 %}Rechercher</button>
+        <a class="btn btn--gold btn--lg magnetic" href="{% url 'shop:category' 'abonnements' %}">Les abonnements{% icon "arrow" 20 %}</a>
+        <a class="btn btn--ghost btn--lg" href="{% url 'shop:category' 'coques' %}">Les coques{% icon "arrow" 18 %}</a>
       </div>
       {% if pay_methods %}
       <div class="hx__proof" data-reveal style="--i:5">
@@ -59,7 +59,7 @@
       <a class="hx__slide{% if forloop.first %} is-on{% elif forloop.counter == 2 %} is-next{% elif forloop.last %} is-prev{% endif %}" href="{{ p.get_absolute_url }}" style="--accent:{{ p.color }}" data-accent="{{ p.color }}" aria-label="{{ p.name }}{% if p.min_price and not p.price_on_request %}, dès {{ p.min_price|fdj }} FDJ{% endif %}">
         <span class="hx__poster"><img src="{{ p.thumb2x_url }}" alt="" width="960" height="1440"{% if not forloop.first %} loading="lazy"{% endif %} decoding="async"></span>
         <span class="hx__tag" aria-hidden="true"><i>{{ p.name|first }}</i><span><small>{{ p.name }}</small><b>{% if p.min_price and not p.price_on_request %}{{ p.min_price|fdj }} <span>FDJ</span>{% else %}Sur demande{% endif %}</b></span></span>
-        <span class="hx__chip" aria-hidden="true">{% icon "check" 15 "2.6" %}Activé le jour même</span>
+        <span class="hx__chip" aria-hidden="true">{% icon "check" 15 "2.6" %}{% if p.active_colors %}{{ p.active_colors|length }} couleurs au choix{% else %}Activé le jour même{% endif %}</span>
       </a>
       {% endfor %}
       <div class="hx__ctrl">
@@ -105,6 +105,43 @@
   </div>
 </section>
 
+{# ============================================================ 2b. coques sur commande #}
+{% if cases %}
+<section class="cases-sec tone-dark sheet pad" aria-labelledby="casesTitle">
+  <span class="cases-sec__glow" aria-hidden="true"></span>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="kicker" data-reveal>Nouveau · Sur commande</p>
+        <h2 class="title split" id="casesTitle">Des coques à votre couleur</h2>
+      </div>
+      <p class="lead" data-reveal style="--i:2">MagSafe, cristal, gel ou porte-carte : touchez une couleur pour la voir. Même prix pour toutes les couleurs d'un modèle.</p>
+    </div>
+    <div class="cases">
+      {% for p in cases %}
+      <article class="case" data-reveal="scale" style="--i:{{ forloop.counter0 }};--accent:{{ p.color }}">
+        <a class="case__media" href="{{ p.get_absolute_url }}" aria-label="{{ p.name }}" tabindex="-1">
+          {% for c in p.active_colors %}<img class="case__img{% if forloop.first %} is-on{% endif %}" src="{{ c.thumb_url }}" data-color="{{ forloop.counter0 }}" alt="" width="480" height="600" loading="lazy" decoding="async">{% endfor %}
+          <span class="case__badge">{{ p.active_colors|length }} couleurs</span>
+        </a>
+        <div class="case__body">
+          <div class="case__swatches" role="group" aria-label="Couleurs de {{ p.name }}">
+            {% for c in p.active_colors %}<button class="case__sw{% if forloop.first %} is-on{% endif %}" type="button" data-show="{{ forloop.counter0 }}" style="--sw:{{ c.swatch }}" aria-label="{{ c.name }}" title="{{ c.name }}"></button>{% endfor %}
+          </div>
+          <a class="case__name" href="{{ p.get_absolute_url }}">{{ p.name }}</a>
+          <p class="case__line">{{ p.tagline }}</p>
+          <div class="case__foot">
+            <span class="case__price"><b>{{ p.min_price|fdj }}</b> FDJ</span>
+            <a class="case__go" href="{{ p.get_absolute_url }}">Commander{% icon "arrow" 16 %}</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 {# ============================================================ 3. univers #}
 {% if universes %}
 <section class="tone-white sheet pad" aria-labelledby="uniTitle">
@@ -133,19 +170,19 @@
 {% endif %}
 
 {# ============================================================ 4. l'étagère (nuit) #}
-{% if posters %}
+{% if shelf %}
 <section class="shelf tone-dark sheet" aria-labelledby="shelfTitle">
   <div class="wrap shelf__head">
     <p class="kicker" data-reveal>Le catalogue</p>
-    <h2 class="title split" id="shelfTitle">{{ posters|length }} abonnements, un seul endroit</h2>
-    <p class="lead" data-reveal style="--i:2">Streaming, musique, IA, stockage, sport, VPN : tous les prix sont en FDJ, sans frais cachés.</p>
+    <h2 class="title split" id="shelfTitle">Abonnements et coques, un seul endroit</h2>
+    <p class="lead" data-reveal style="--i:2">{{ posters|length }} abonnements et {{ cases|length }} modèles de coques en plusieurs couleurs. Tous les prix sont en FDJ, sans frais cachés.</p>
     <div class="hx__cta" data-reveal style="--i:3">
       <a class="btn btn--gold btn--lg" href="{% url 'shop:category' 'abonnements' %}">Parcourir le catalogue{% icon "arrow" 20 %}</a>
     </div>
   </div>
   <div class="shelf__rows" aria-hidden="true">
-    <div class="shelf__row"><div class="shelf__track">{% for _ in "12" %}{% for p in posters %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
-    <div class="shelf__row shelf__row--rev"><div class="shelf__track">{% for _ in "12" %}{% for p in posters reversed %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
+    <div class="shelf__row"><div class="shelf__track">{% for _ in "12" %}{% for p in shelf %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
+    <div class="shelf__row shelf__row--rev"><div class="shelf__track">{% for _ in "12" %}{% for p in shelf reversed %}<a class="shelf__item" href="{{ p.get_absolute_url }}" tabindex="-1"><img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720" decoding="async"></a>{% endfor %}{% endfor %}</div></div>
   </div>
 </section>
 {% endif %}
@@ -195,6 +232,8 @@
         <span class="door__art" aria-hidden="true">
           {% if c.slug == "abonnements" and spotlight %}
             <span class="door__fan">{% for p in spotlight|slice:"1:4" %}<img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="720">{% endfor %}</span>
+          {% elif cases %}
+            <span class="door__fan door__fan--cases">{% for p in cases|slice:":3" %}<img src="{{ p.thumb_url }}" alt="" loading="lazy" width="480" height="600">{% endfor %}</span>
           {% else %}
             <span class="door__case door__case--2"></span><span class="door__case"></span>
           {% endif %}

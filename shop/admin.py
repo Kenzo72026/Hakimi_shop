@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from . import notifications
-from .models import Announcement, Category, CustomRequest, Order, PaymentMethod, Plan, Product
+from .models import Announcement, Category, CustomRequest, Order, PaymentMethod, Plan, Product, ProductColor
 
 
 @admin.register(Category)
@@ -19,15 +19,28 @@ class PlanInline(admin.TabularInline):
     fields = ("label", "period", "price", "old_price", "highlight", "is_active", "order", "details")
 
 
+class ColorInline(admin.TabularInline):
+    model = ProductColor
+    extra = 1
+    fields = ("preview", "name", "hex", "hex2", "image", "image_static", "is_active", "order")
+    readonly_fields = ("preview",)
+
+    @admin.display(description="")
+    def preview(self, obj):
+        if obj.pk and obj.image_url:
+            return format_html('<img src="{}" style="height:60px;border-radius:8px">', obj.thumb_url)
+        return ""
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ("thumb", "name", "category", "min_price_display", "is_featured", "is_active", "order")
     list_display_links = ("thumb", "name")
     list_editable = ("is_featured", "is_active", "order")
-    list_filter = ("category", "is_active", "is_featured", "price_on_request")
+    list_filter = ("category", "is_active", "is_featured", "on_order", "price_on_request")
     search_fields = ("name", "tagline")
     prepopulated_fields = {"slug": ("name",)}
-    inlines = [PlanInline]
+    inlines = [PlanInline, ColorInline]
 
     @admin.display(description="")
     def thumb(self, obj):
@@ -64,14 +77,14 @@ def mark_rejected(modeladmin, request, qs):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("reference", "created_at", "product_name", "plan_label", "amount", "payment_method", "customer_name", "customer_phone", "status", "actions_links")
+    list_display = ("reference", "created_at", "product_name", "plan_label", "color", "amount", "payment_method", "customer_name", "customer_phone", "status", "actions_links")
     list_filter = ("status", "payment_method", "created_at")
     search_fields = ("reference", "customer_name", "customer_phone", "product_name", "transaction_id")
     readonly_fields = ("reference", "created_at", "updated_at", "screenshot_preview", "whatsapp_client")
     actions = [mark_confirmed, mark_delivered, mark_rejected]
     date_hierarchy = "created_at"
     fieldsets = (
-        ("Commande", {"fields": ("reference", "status", "product", "plan", "product_name", "plan_label", "amount", "created_at", "updated_at")}),
+        ("Commande", {"fields": ("reference", "status", "product", "plan", "product_name", "plan_label", "color", "amount", "created_at", "updated_at")}),
         ("Paiement", {"fields": ("payment_method", "paid_to_number", "sender_number", "transaction_id", "screenshot", "screenshot_preview")}),
         ("Client", {"fields": ("user", "customer_name", "customer_phone", "customer_email", "note", "whatsapp_client")}),
         ("Admin", {"fields": ("admin_note",)}),

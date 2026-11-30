@@ -317,10 +317,33 @@
     const current = () => radios.find((x) => x.checked);
     const update = () => { const r = current(); const t = r ? `${r.dataset.price} FDJ` : ""; priceEl.textContent = t ? `· ${t}` : ""; buyPrice && (buyPrice.textContent = t); };
     radios.forEach((r) => r.addEventListener("change", update)); update();
-    planForm.addEventListener("submit", (e) => { const r = current(); if (r) { e.preventDefault(); location.href = r.dataset.url; } });
+    // couleurs (coques) : la photo, le nom et la vignette suivent le choix
+    const colorRadios = $$("input[name=couleur]", planForm);
+    const stageImgs = $$("#colorStage .cstage__img"), thumbs = $$(".cthumb");
+    const colorName = $("#colorName"), stageName = $("#colorStageName"), stageDot = $("#colorStageDot"), backdrop = $("#productBackdrop");
+    const pickColor = (id) => {
+      const r = colorRadios.find((x) => x.value === String(id));
+      if (!r) return;
+      r.checked = true;
+      stageImgs.forEach((im) => im.classList.toggle("is-on", im.dataset.color === r.value));
+      thumbs.forEach((t) => t.classList.toggle("is-on", t.dataset.pick === r.value));
+      if (colorName) colorName.textContent = r.dataset.name;
+      if (stageName) { stageName.textContent = r.dataset.name; stageName.parentElement.classList.remove("is-pop"); void stageName.offsetWidth; stageName.parentElement.classList.add("is-pop"); }
+      if (stageDot) stageDot.style.background = r.dataset.swatch;
+      const img = stageImgs.find((im) => im.dataset.color === r.value);
+      if (backdrop && img) backdrop.style.backgroundImage = `url('${img.currentSrc || img.src}')`;
+    };
+    colorRadios.forEach((r) => r.addEventListener("change", () => pickColor(r.value)));
+    thumbs.forEach((t) => t.addEventListener("click", () => pickColor(t.dataset.pick)));
+    const target = () => {
+      const r = current(); if (!r) return null;
+      const c = colorRadios.find((x) => x.checked);
+      return r.dataset.url + (c ? `?couleur=${encodeURIComponent(c.value)}` : "");
+    };
+    planForm.addEventListener("submit", (e) => { const u = target(); if (u) { e.preventDefault(); location.href = u; } });
     if (buybar) {
       const bbBtn = $("#buybarBtn");
-      bbBtn.addEventListener("click", () => { const r = current(); if (r) location.href = r.dataset.url; });
+      bbBtn.addEventListener("click", () => { const u = target(); if (u) location.href = u; });
       const check = raf(() => {
         const r = orderBtn.getBoundingClientRect();
         const on = getComputedStyle(buybar).display !== "none" && !(r.top < innerHeight - 160 && r.bottom > 0);
@@ -331,6 +354,19 @@
       addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
     }
   }
+
+  /* ============================================================ accueil : couleurs des coques */
+  $$(".case").forEach((card) => {
+    const imgs = $$(".case__img", card), sws = $$(".case__sw", card);
+    const show = (i) => {
+      imgs.forEach((im) => im.classList.toggle("is-on", im.dataset.color === String(i)));
+      sws.forEach((b) => b.classList.toggle("is-on", b.dataset.show === String(i)));
+    };
+    sws.forEach((b) => {
+      b.addEventListener("click", () => show(b.dataset.show));
+      if (finePointer) b.addEventListener("mouseenter", () => show(b.dataset.show));
+    });
+  });
 
   /* ============================================================ copier */
   $$("[data-copy]").forEach((b) => b.addEventListener("click", async () => {

@@ -56,7 +56,7 @@ class ShopTests(TestCase):
 
     def test_public_pages_render(self):
         for url in ["/", "/rubrique/abonnements/", "/rubrique/coques/", "/produit/netflix-premium/",
-                    "/produit/verre-trempe/", "/recherche/?q=spot", "/demande-speciale/", "/suivi/",
+                    "/produit/coque-magsafe-cristal/", "/recherche/?q=spot", "/demande-speciale/", "/suivi/",
                     "/mes-commandes/", "/connexion/", "/inscription/", "/robots.txt", "/sitemap.xml"]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
@@ -170,6 +170,34 @@ class ShopTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, "delivered")
         self.assertEqual(self.client.get(reverse("shop:manage_pulse")).json()["pending"], 0)
+
+
+    # ------------------------------------------------------------ coques et couleurs
+    def test_case_color_goes_into_order_and_whatsapp(self):
+        prod = Product.objects.get(slug="coque-magsafe-bicolore")
+        self.assertEqual(len(prod.active_colors), 6)
+        self.assertEqual(prod.min_price, 2000)
+        orange = prod.colors.get(name="Orange")
+        page = self.client.get(prod.get_absolute_url())
+        self.assertContains(page, 'name="couleur"')
+        self.assertContains(page, orange.image_url)
+        plan = prod.active_plans[0]
+        pay = self.client.get(reverse("shop:checkout_method", args=[plan.id]) + f"?couleur={orange.pk}")
+        self.assertContains(pay, f'name="couleur" value="{orange.pk}"')
+        self.client.post(reverse("shop:checkout_send", args=[plan.id, self.method.slug]), {"couleur": orange.pk})
+        order = Order.objects.latest("created_at")
+        self.assertEqual((order.color, order.amount), ("Orange", 2000))
+        self.assertIn("Couleur : *Orange*", notifications.order_message_for_admin(order))
+
+    def test_case_prices_per_folder(self):
+        prices = {p.slug: p.min_price for p in Product.objects.filter(category__slug="coques")}
+        self.assertEqual(prices, {"coque-magsafe-bicolore": 2000, "coque-magsafe-cristal": 2000,
+                                  "coque-porte-carte-fleurie": 2500, "coque-gel-transparente": 1500})
+
+    def test_home_shows_cases(self):
+        r = self.client.get(reverse("shop:home"))
+        self.assertContains(r, "Des coques à votre couleur")
+        self.assertContains(r, "coque-gel-transparente")
 
 
 class PhoneTests(TestCase):

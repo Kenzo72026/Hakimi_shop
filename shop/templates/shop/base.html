@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>document.documentElement.classList.replace("no-js","js");try{if(localStorage.getItem("hk-intro"))document.documentElement.classList.add("intro-seen")}catch(e){}</script>
-  <title>{% block title %}Hakimi Shop · abonnements premium à Djibouti{% endblock %}</title>
-  <meta name="description" content="{% block description %}Netflix, Spotify, Prime Video, ChatGPT, Claude, iCloud+ et plus, payés avec Waafi, MyCAC, D-Money ou Saba et activés le jour même. Hakimi Shop, Djibouti.{% endblock %}">
+  <title>{% block title %}Hakimi Shop · abonnements premium et coques à Djibouti{% endblock %}</title>
+  <meta name="description" content="{% block description %}Netflix, Spotify, Prime Video, ChatGPT, Claude, iCloud+ et coques de téléphone en plusieurs couleurs, payés avec Waafi, MyCAC, D-Money ou Saba. Hakimi Shop, Djibouti.{% endblock %}">
   <meta name="theme-color" content="#0a0c16">
   <meta property="og:site_name" content="Hakimi Shop">
   <meta property="og:title" content="{% block og_title %}Hakimi Shop · tout ce que tu aimes, au même endroit{% endblock %}">
-  <meta property="og:description" content="Abonnements premium payés en mobile money à Djibouti.">
+  <meta property="og:description" content="Abonnements premium et coques de téléphone, payés en mobile money à Djibouti.">
   <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.jpg' %}{% endblock %}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -96,7 +96,7 @@
       <div class="footer__top">
         <div class="footer__brand">
           <a class="brand" href="{% url 'shop:home' %}"><img src="{% static 'img/logo-96.webp' %}" alt="" width="52" height="52" loading="lazy"><span class="brand__name">Hakimi<small>SHOP</small></span></a>
-          <p>Tout ce que tu aimes, au même endroit. Abonnements premium payés en mobile money, depuis Djibouti.</p>
+          <p>Tout ce que tu aimes, au même endroit. Abonnements premium et coques de téléphone, payés en mobile money, depuis Djibouti.</p>
           <a class="btn btn--wa footer__wa" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop'|urlencode }}" target="_blank" rel="noopener">{% icon "whatsapp" 18 %}Écrire sur WhatsApp</a>
         </div>
         <div class="footer__col">

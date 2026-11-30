@@ -74,6 +74,7 @@ class Product(models.Model):
     badge = models.CharField("Badge", max_length=30, blank=True, help_text="ex: Populaire, Promo, Nouveau")
     promo_text = models.CharField("Texte promo", max_length=220, blank=True)
     price_on_request = models.BooleanField("Prix sur demande", default=False)
+    on_order = models.BooleanField("Sur commande", default=False, help_text="Article commandé pour le client (délai de livraison)")
     is_featured = models.BooleanField("En vedette", default=False)
     is_active = models.BooleanField("Actif", default=True)
     order = models.PositiveIntegerField("Ordre", default=0)
@@ -98,6 +99,9 @@ class Product(models.Model):
         """Déclinaisons générées par `optimize_images` (vignettes 1x/2x, HD)."""
         if self.poster:
             return self.poster.url
+        if self.poster_static.startswith("img/coques/"):
+            # photos de coques : grande image + vignette « -sm »
+            return static(self.poster_static.replace(".webp", "-sm.webp")) if folder == "thumbs" and not suffix else self.poster_url
         if self.poster_static.startswith("img/posters/"):
             stem = self.poster_static.rsplit("/", 1)[1].rsplit(".", 1)[0]
             return static(f"img/{folder}/{stem}{suffix}.webp")
@@ -138,6 +142,10 @@ class Product(models.Model):
         return [f.strip() for f in self.features.splitlines() if f.strip()]
 
     @property
+    def active_colors(self):
+        return [c for c in self.colors.all() if c.is_active]
+
+    @property
     def active_plans(self):
         return [p for p in self.plans.all() if p.is_active]
 
@@ -149,6 +157,45 @@ class Product(models.Model):
     @property
     def initial(self):
         return self.icon or self.name[:1].upper()
+
+
+class ProductColor(models.Model):
+    """Une couleur d'un produit (coques) : le client la choisit, la photo change."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="colors", verbose_name="Produit")
+    name = models.CharField("Couleur", max_length=60)
+    hex = models.CharField("Teinte", max_length=9, default="#cccccc")
+    hex2 = models.CharField("Seconde teinte", max_length=9, blank=True, help_text="Pour les coques bicolores")
+    image = models.ImageField("Photo", upload_to="couleurs/", blank=True)
+    image_static = models.CharField("Photo statique", max_length=200, blank=True)
+    is_active = models.BooleanField("Disponible", default=True)
+    order = models.PositiveIntegerField("Ordre", default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "Couleur"
+
+    def __str__(self):
+        return f"{self.product.name} — {self.name}"
+
+    @property
+    def image_url(self):
+        if self.image:
+            return self.image.url
+        return static(self.image_static) if self.image_static else ""
+
+    @property
+    def thumb_url(self):
+        if self.image:
+            return self.image.url
+        return static(self.image_static.replace(".webp", "-sm.webp")) if self.image_static else ""
+
+    @property
+    def swatch(self):
+        """Fond CSS de la pastille (deux teintes pour les bicolores)."""
+        if self.hex2:
+            return f"linear-gradient(135deg, {self.hex} 0 50%, {self.hex2} 50% 100%)"
+        return self.hex
 
 
 class Plan(models.Model):
@@ -273,6 +320,7 @@ class Order(models.Model):
     sender_number = models.CharField("Numéro qui a payé", max_length=30, blank=True)
     transaction_id = models.CharField("ID de transaction", max_length=80, blank=True)
     screenshot = models.ImageField("Capture de la transaction", upload_to=upload_payment, storage=private_storage, blank=True)
+    color = models.CharField("Couleur choisie", max_length=60, blank=True)
     note = models.TextField("Message du client", blank=True)
     status = models.CharField("Statut", max_length=12, choices=STATUSES, default=STATUS_PENDING)
     admin_note = models.TextField("Note admin / identifiants à transmettre", blank=True)

@@ -6,14 +6,15 @@
       <span class="pc__type"><b>{{ p.name }}</b></span>
     {% endif %}
     {% if p.badge %}<span class="pc__badge">{{ p.badge }}</span>{% endif %}
-    <span class="pc__quick" aria-hidden="true">{% if p.price_on_request %}Demander le prix{% else %}Voir les offres{% endif %}</span>
+    <span class="pc__quick" aria-hidden="true">{% if p.price_on_request %}Demander le prix{% elif p.active_colors %}Choisir ma couleur{% else %}Voir les offres{% endif %}</span>
   </span>
   <span class="pc__body">
     <span class="pc__name">{{ p.name }}</span>
     <span class="pc__sub">{{ p.tagline }}</span>
+    {% if p.active_colors %}<span class="pc__dots" aria-label="{{ p.active_colors|length }} couleurs">{% for c in p.active_colors|slice:":6" %}<i style="background:{{ c.swatch }}"></i>{% endfor %}<small>{{ p.active_colors|length }} couleurs</small></span>{% endif %}
     <span class="pc__foot">
       {% if p.min_price and not p.price_on_request %}
-        <span class="pc__price">dès <b>{{ p.min_price|fdj }}</b> FDJ</span>
+        <span class="pc__price">{% if p.active_plans|length > 1 %}dès {% endif %}<b>{{ p.min_price|fdj }}</b> FDJ</span>
       {% else %}
         <span class="pc__price pc__price--ask">Prix sur demande</span>
       {% endif %}
