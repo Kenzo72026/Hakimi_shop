@@ -77,14 +77,14 @@ def mark_rejected(modeladmin, request, qs):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("reference", "created_at", "product_name", "plan_label", "color", "amount", "payment_method", "customer_name", "customer_phone", "status", "actions_links")
+    list_display = ("reference", "created_at", "product_name", "plan_label", "phone_model", "color", "amount", "payment_method", "customer_name", "customer_phone", "status", "actions_links")
     list_filter = ("status", "payment_method", "created_at")
     search_fields = ("reference", "customer_name", "customer_phone", "product_name", "transaction_id")
     readonly_fields = ("reference", "created_at", "updated_at", "screenshot_preview", "whatsapp_client")
     actions = [mark_confirmed, mark_delivered, mark_rejected]
     date_hierarchy = "created_at"
     fieldsets = (
-        ("Commande", {"fields": ("reference", "status", "product", "plan", "product_name", "plan_label", "color", "amount", "created_at", "updated_at")}),
+        ("Commande", {"fields": ("reference", "status", "product", "plan", "product_name", "plan_label", "phone_model", "color", "amount", "created_at", "updated_at")}),
         ("Paiement", {"fields": ("payment_method", "paid_to_number", "sender_number", "transaction_id", "screenshot", "screenshot_preview")}),
         ("Client", {"fields": ("user", "customer_name", "customer_phone", "customer_email", "note", "whatsapp_client")}),
         ("Admin", {"fields": ("admin_note",)}),

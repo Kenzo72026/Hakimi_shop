@@ -14,7 +14,7 @@
         <div class="methods">
           {% for m in methods %}
           <form method="post" action="{% url 'shop:checkout_send' plan.id m.slug %}" data-reveal style="--i:{{ forloop.counter0 }}">
-            {% csrf_token %}{% if color %}<input type="hidden" name="couleur" value="{{ color.pk }}">{% endif %}
+            {% csrf_token %}{% if color %}<input type="hidden" name="couleur" value="{{ color.pk }}">{% endif %}{% if phone_model %}<input type="hidden" name="modele" value="{{ phone_model }}">{% endif %}
             <button class="method" type="submit" style="--mc:{{ m.color }}">
               <span class="paylogo"><img src="{{ m.logo_url }}" alt="" width="56" height="56"></span>
               <span class="method__text"><span class="method__name">{{ m.name }}</span><span class="method__sub">Commander sur WhatsApp</span></span>

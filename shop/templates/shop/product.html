@@ -48,7 +48,7 @@
         {% endif %}
 
         {% if product.active_plans and not product.price_on_request %}
-        <form class="plans" method="get" id="planForm" data-reveal style="--i:3">
+        <form class="plans" method="get" id="planForm" novalidate data-reveal style="--i:3">
           {% if product.active_colors %}
           <fieldset class="colors">
             <legend class="plans__title">Couleur : <span class="colors__name" id="colorName">{{ product.active_colors.0.name }}</span></legend>
@@ -61,6 +61,21 @@
               {% endfor %}
             </div>
           </fieldset>
+          {% endif %}
+          {% if product.needs_phone_model %}
+          <div class="model" id="modele">
+            <label class="plans__title" for="phoneModel">Votre iPhone</label>
+            <div class="model__field">
+              <span class="model__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 5.5h3"/></svg></span>
+              <select id="phoneModel" name="modele" required aria-describedby="modelHelp">
+                <option value="" selected disabled>Choisissez votre modèle</option>
+                {% for group, names in iphone_models %}<optgroup label="{{ group }}">{% for m in names %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</optgroup>{% endfor %}
+              </select>
+              <span class="model__chev" aria-hidden="true">{% icon "chev" 16 %}</span>
+            </div>
+            <p class="model__help" id="modelHelp">Coques disponibles pour tous les iPhone, de l'iPhone 7 à l'iPhone 17.</p>
+            <p class="model__error" id="modelError" role="alert" hidden>Choisissez le modèle de votre iPhone pour continuer.</p>
+          </div>
           {% endif %}
           {% if product.active_colors and product.active_plans|length == 1 %}
           {% with plan=product.active_plans.0 %}

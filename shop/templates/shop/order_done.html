@@ -49,6 +49,7 @@
             <div><dt>Date</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
             <div><dt>Produit</dt><dd>{{ order.product_name }}</dd></div>
             <div><dt>Offre</dt><dd>{{ order.plan_label }}</dd></div>
+            {% if order.phone_model %}<div><dt>Modèle</dt><dd>{{ order.phone_model }}</dd></div>{% endif %}
             {% if order.color %}<div><dt>Couleur</dt><dd>{{ order.color }}</dd></div>{% endif %}
             <div><dt>Paiement</dt><dd>{{ order.payment_method.name|default:"—" }}</dd></div>
             {% if order.customer_name or order.customer_phone %}<div><dt>Client</dt><dd>{{ order.customer_name }}{% if order.customer_name and order.customer_phone %}, {% endif %}{{ order.customer_phone }}</dd></div>{% endif %}

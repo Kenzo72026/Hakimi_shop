@@ -17,7 +17,7 @@
       {% for o in orders %}
       <li data-reveal style="--i:{{ forloop.counter0|add:0 }}"><a class="orow" href="{{ o.get_absolute_url }}">
         <span class="orow__media">{% if o.product.poster_url %}<img src="{{ o.product.thumb_url }}" alt="" loading="lazy">{% endif %}</span>
-        <span class="orow__main"><b>{{ o.product_name }}</b><small>{{ o.plan_label }}{% if o.color %}, {{ o.color }}{% endif %}, le {{ o.created_at|date:"d/m/Y à H:i" }}</small></span>
+        <span class="orow__main"><b>{{ o.product_name }}</b><small>{{ o.plan_label }}{% if o.phone_model %}, {{ o.phone_model }}{% endif %}{% if o.color %}, {{ o.color }}{% endif %}, le {{ o.created_at|date:"d/m/Y à H:i" }}</small></span>
         <span class="orow__ref">{{ o.reference }}</span>
         <span class="orow__amount">{{ o.amount|fdj }} FDJ</span>
         <span class="status status--{{ o.status }}">{{ o.get_status_display }}</span>

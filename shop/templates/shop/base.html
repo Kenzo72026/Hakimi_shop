@@ -70,7 +70,7 @@
   <nav class="tabbar" id="tabbar" aria-label="Navigation">
     <a href="{% url 'shop:home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>{% icon "home" 22 %}<span>Accueil</span></a>
     <a href="{% url 'shop:category' 'abonnements' %}"{% if category.slug == 'abonnements' or product.category.slug == 'abonnements' %} aria-current="page"{% endif %}>{% icon "crown" 22 %}<span>Offres</span></a>
-    <button type="button" data-open-finder>{% icon "search" 22 %}<span>Chercher</span></button>
+    <a href="{% url 'shop:category' 'coques' %}"{% if category.slug == 'coques' or product.category.slug == 'coques' %} aria-current="page"{% endif %}>{% icon "case" 22 %}<span>Coques</span></a>
     {% if user.is_staff %}
     <a href="{% url 'shop:manage' %}"{% if here == 'manage' or here == 'manage_order' %} aria-current="page"{% endif %}>{% icon "gear" 22 %}<span>Gestion</span><span class="pulse-badge" data-pulse hidden></span></a>
     {% else %}

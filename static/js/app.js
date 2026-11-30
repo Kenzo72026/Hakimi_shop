@@ -335,12 +335,29 @@
     };
     colorRadios.forEach((r) => r.addEventListener("change", () => pickColor(r.value)));
     thumbs.forEach((t) => t.addEventListener("click", () => pickColor(t.dataset.pick)));
-    const target = () => {
-      const r = current(); if (!r) return null;
-      const c = colorRadios.find((x) => x.checked);
-      return r.dataset.url + (c ? `?couleur=${encodeURIComponent(c.value)}` : "");
+    // modèle d'iPhone (coques) : obligatoire avant de commander
+    const model = $("#phoneModel"), modelBox = $("#modele"), modelError = $("#modelError");
+    const modelOk = () => {
+      if (!model || model.value) return true;
+      modelError.hidden = false;
+      modelBox.classList.remove("is-error"); void modelBox.offsetWidth; modelBox.classList.add("is-error");
+      modelBox.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      setTimeout(() => model.focus({ preventScroll: true }), reduce ? 0 : 450);
+      return false;
     };
-    planForm.addEventListener("submit", (e) => { const u = target(); if (u) { e.preventDefault(); location.href = u; } });
+    if (model) model.addEventListener("change", () => {
+      modelError.hidden = true; modelBox.classList.remove("is-error"); modelBox.classList.toggle("is-set", !!model.value);
+    });
+    const target = () => {
+      const r = current(); if (!r || !modelOk()) return null;
+      const q = new URLSearchParams();
+      const c = colorRadios.find((x) => x.checked);
+      if (c) q.set("couleur", c.value);
+      if (model) q.set("modele", model.value);
+      const qs = q.toString();
+      return r.dataset.url + (qs ? `?${qs}` : "");
+    };
+    planForm.addEventListener("submit", (e) => { e.preventDefault(); const u = target(); if (u) location.href = u; });
     if (buybar) {
       const bbBtn = $("#buybarBtn");
       bbBtn.addEventListener("click", () => { const u = target(); if (u) location.href = u; });

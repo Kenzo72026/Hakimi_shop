@@ -1,10 +1,11 @@
 {% load shop_tags %}<aside class="summary" data-reveal="right" aria-label="Votre commande" style="--accent:{{ product.color }}">
   <div class="summary__head">
     <span class="summary__thumb{% if color %} summary__thumb--case{% endif %}">{% if color %}<img src="{{ color.thumb_url }}" alt="" width="64" height="80">{% elif product.poster_url %}<img src="{{ product.thumb_url }}" alt="" width="64" height="96">{% endif %}</span>
-    <span><b>{{ product.name }}</b><small>{% if color %}Couleur {{ color.name }}{% else %}{{ plan.label }}, {{ plan.get_period_display }}{% endif %}</small></span>
+    <span><b>{{ product.name }}</b><small>{% if color %}{% if phone_model %}{{ phone_model }}, {% endif %}couleur {{ color.name|lower }}{% else %}{{ plan.label }}, {{ plan.get_period_display }}{% endif %}</small></span>
   </div>
   <div class="summary__rows">
     {% if color %}
+    {% if phone_model %}<div class="summary__row"><span>Modèle</span><b>{{ phone_model }}</b></div>{% endif %}
     <div class="summary__row"><span>Couleur</span><b class="summary__color"><i style="background:{{ color.swatch }}"></i>{{ color.name }}</b></div>
     <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}En stock{% endif %}</b></div>
     {% else %}

@@ -45,6 +45,8 @@ def order_message_for_admin(order, base=None):
         f"🛒 Produit : *{order.product_name}*",
         f"📦 Offre : {order.plan_label}",
     ]
+    if order.phone_model:
+        lines.append(f"📱 Modèle : *{order.phone_model}*")
     if order.color:
         lines.append(f"🎨 Couleur : *{order.color}*")
     lines += [

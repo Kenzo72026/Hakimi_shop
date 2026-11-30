@@ -182,12 +182,27 @@ class ShopTests(TestCase):
         self.assertContains(page, 'name="couleur"')
         self.assertContains(page, orange.image_url)
         plan = prod.active_plans[0]
-        pay = self.client.get(reverse("shop:checkout_method", args=[plan.id]) + f"?couleur={orange.pk}")
+        self.assertContains(page, "iPhone 15 Pro Max")
+        url = reverse("shop:checkout_method", args=[plan.id])
+        # sans modèle d'iPhone : retour à la coque, aucune commande
+        self.assertRedirects(self.client.get(url + f"?couleur={orange.pk}"), prod.get_absolute_url() + "#modele", fetch_redirect_response=False)
+        send = reverse("shop:checkout_send", args=[plan.id, self.method.slug])
+        before = Order.objects.count()
+        self.client.post(send, {"couleur": orange.pk, "modele": "iPhone 99"})
+        self.assertEqual(Order.objects.count(), before)
+        pay = self.client.get(url + f"?couleur={orange.pk}&modele=iPhone+15+Pro")
         self.assertContains(pay, f'name="couleur" value="{orange.pk}"')
-        self.client.post(reverse("shop:checkout_send", args=[plan.id, self.method.slug]), {"couleur": orange.pk})
+        self.assertContains(pay, 'name="modele" value="iPhone 15 Pro"')
+        self.client.post(send, {"couleur": orange.pk, "modele": "iPhone 15 Pro"})
         order = Order.objects.latest("created_at")
-        self.assertEqual((order.color, order.amount), ("Orange", 2000))
-        self.assertIn("Couleur : *Orange*", notifications.order_message_for_admin(order))
+        self.assertEqual((order.color, order.phone_model, order.amount), ("Orange", "iPhone 15 Pro", 2000))
+        msg = notifications.order_message_for_admin(order)
+        self.assertIn("Couleur : *Orange*", msg)
+        self.assertIn("Modèle : *iPhone 15 Pro*", msg)
+
+    def test_subscriptions_do_not_ask_phone_model(self):
+        self.assertEqual(self.client.get(reverse("shop:checkout_method", args=[self.plan.id])).status_code, 200)
+        self.assertNotContains(self.client.get(self.plan.product.get_absolute_url()), 'name="modele"')
 
     def test_case_prices_per_folder(self):
         prices = {p.slug: p.min_price for p in Product.objects.filter(category__slug="coques")}

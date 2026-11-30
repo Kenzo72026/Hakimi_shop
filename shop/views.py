@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import notifications
 from .forms import CustomRequestForm, LoginForm, SignupForm, TrackForm
-from .models import Category, CustomRequest, Order, PaymentMethod, Plan, Product
+from .models import IPHONE_MODEL_NAMES, IPHONE_MODELS, Category, CustomRequest, Order, PaymentMethod, Plan, Product
 from .universes import BY_KEY as UNIVERSE_BY_KEY
 from .universes import with_products as universes_with_products
 from .utils import rate_limited
@@ -125,14 +125,19 @@ def product(request, slug):
     if plan_id.isdigit() and prod.plans.filter(pk=plan_id, is_active=True).exists():
         return redirect("shop:checkout_method", plan_id=int(plan_id))
     related = _products().filter(category=prod.category).exclude(pk=prod.pk).order_by("?")[:6]
-    return render(request, "shop/product.html", {"product": prod, "related": related})
+    return render(request, "shop/product.html", {"product": prod, "related": related, "iphone_models": IPHONE_MODELS})
 
 
 def checkout_method(request, plan_id):
     plan = get_object_or_404(Plan.objects.select_related("product", "product__category").prefetch_related("product__colors"), pk=plan_id, is_active=True, product__is_active=True)
     methods = PaymentMethod.objects.filter(is_active=True)
     color = _pick_color(plan.product, request.GET.get("couleur"))
-    return render(request, "shop/checkout_method.html", {"plan": plan, "product": plan.product, "methods": methods, "color": color})
+    phone_model = request.GET.get("modele", "")
+    if plan.product.needs_phone_model and phone_model not in IPHONE_MODEL_NAMES:
+        messages.error(request, "Choisissez d'abord le modèle de votre iPhone.")
+        return redirect(plan.product.get_absolute_url() + "#modele")
+    return render(request, "shop/checkout_method.html", {"plan": plan, "product": plan.product, "methods": methods,
+                                                          "color": color, "phone_model": phone_model if plan.product.needs_phone_model else ""})
 
 
 @require_POST
@@ -140,11 +145,15 @@ def checkout_send(request, plan_id, method_slug):
     """Le client choisit son moyen de paiement : la commande est enregistrée
     puis envoyée telle quelle sur le WhatsApp de Hakimi Shop. Le paiement se règle
     ensuite dans la conversation : rien n'est payé sur le site."""
-    plan = get_object_or_404(Plan.objects.select_related("product").prefetch_related("product__colors"), pk=plan_id, is_active=True, product__is_active=True)
+    plan = get_object_or_404(Plan.objects.select_related("product", "product__category").prefetch_related("product__colors"), pk=plan_id, is_active=True, product__is_active=True)
     method = get_object_or_404(PaymentMethod, slug=method_slug, is_active=True)
     if rate_limited(request, "order", limit=15):
         messages.error(request, RATE_MSG)
         return redirect("shop:checkout_method", plan_id=plan.id)
+    phone_model = request.POST.get("modele", "")
+    if plan.product.needs_phone_model and phone_model not in IPHONE_MODEL_NAMES:
+        messages.error(request, "Choisissez d'abord le modèle de votre iPhone.")
+        return redirect(plan.product.get_absolute_url() + "#modele")
     user = request.user if request.user.is_authenticated else None
     color = _pick_color(plan.product, request.POST.get("couleur"))
     order = Order.objects.create(
@@ -155,6 +164,7 @@ def checkout_send(request, plan_id, method_slug):
         plan_label=f"{plan.label} ({plan.get_period_display()})",
         amount=plan.price,
         color=color.name if color else "",
+        phone_model=phone_model if plan.product.needs_phone_model else "",
         payment_method=method,
         paid_to_number=method.merchant_number,
         customer_name=(user.get_full_name() or user.first_name) if user else "",

@@ -22,6 +22,20 @@ def upload_payment(instance, filename):
 def upload_request(instance, filename):
     return f"demandes/{uuid.uuid4().hex}.jpg"
 
+# Modèles d'iPhone proposés pour les coques (du plus récent au plus ancien)
+IPHONE_MODELS = [
+    ("iPhone 17", ["iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone Air", "iPhone 17"]),
+    ("iPhone 16", ["iPhone 16 Pro Max", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 16", "iPhone 16e"]),
+    ("iPhone 15", ["iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15"]),
+    ("iPhone 14", ["iPhone 14 Pro Max", "iPhone 14 Pro", "iPhone 14 Plus", "iPhone 14"]),
+    ("iPhone 13", ["iPhone 13 Pro Max", "iPhone 13 Pro", "iPhone 13", "iPhone 13 mini"]),
+    ("iPhone 12", ["iPhone 12 Pro Max", "iPhone 12 Pro", "iPhone 12", "iPhone 12 mini"]),
+    ("iPhone 11", ["iPhone 11 Pro Max", "iPhone 11 Pro", "iPhone 11"]),
+    ("iPhone X et XS", ["iPhone XS Max", "iPhone XS", "iPhone XR", "iPhone X"]),
+    ("iPhone SE, 8 et 7", ["iPhone SE (2022)", "iPhone SE (2020)", "iPhone 8 Plus", "iPhone 8", "iPhone 7 Plus", "iPhone 7"]),
+]
+IPHONE_MODEL_NAMES = [m for _, group in IPHONE_MODELS for m in group]
+
 PERIOD_MONTHS = {"mois": 1, "2mois": 2, "3mois": 3, "6mois": 6, "an": 12}
 
 
@@ -140,6 +154,11 @@ class Product(models.Model):
     @property
     def feature_list(self):
         return [f.strip() for f in self.features.splitlines() if f.strip()]
+
+    @property
+    def needs_phone_model(self):
+        """Les coques sont faites pour un modèle précis d'iPhone."""
+        return self.category.slug == "coques"
 
     @property
     def active_colors(self):
@@ -321,6 +340,7 @@ class Order(models.Model):
     transaction_id = models.CharField("ID de transaction", max_length=80, blank=True)
     screenshot = models.ImageField("Capture de la transaction", upload_to=upload_payment, storage=private_storage, blank=True)
     color = models.CharField("Couleur choisie", max_length=60, blank=True)
+    phone_model = models.CharField("Modèle de téléphone", max_length=40, blank=True)
     note = models.TextField("Message du client", blank=True)
     status = models.CharField("Statut", max_length=12, choices=STATUSES, default=STATUS_PENDING)
     admin_note = models.TextField("Note admin / identifiants à transmettre", blank=True)
