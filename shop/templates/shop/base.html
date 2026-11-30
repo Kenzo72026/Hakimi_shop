@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <script>document.documentElement.classList.replace("no-js","js")</script>
+  <script>document.documentElement.classList.replace("no-js","js");try{if(localStorage.getItem("hk-intro"))document.documentElement.classList.add("intro-seen")}catch(e){}</script>
   <title>{% block title %}Hakimi Shop · abonnements premium à Djibouti{% endblock %}</title>
   <meta name="description" content="{% block description %}Netflix, Spotify, Prime Video, ChatGPT, Claude, iCloud+ et plus, payés avec Waafi, MyCAC, D-Money ou Saba et activés le jour même. Hakimi Shop, Djibouti.{% endblock %}">
   <meta name="theme-color" content="#0a0c16">
@@ -69,8 +69,8 @@
 
   <nav class="tabbar" id="tabbar" aria-label="Navigation">
     <a href="{% url 'shop:home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>{% icon "home" 22 %}<span>Accueil</span></a>
-    <a href="{% url 'shop:category' 'abonnements' %}"{% if category.slug == 'abonnements' or product.category.slug == 'abonnements' %} aria-current="page"{% endif %}>{% icon "crown" 22 %}<span>Abonnements</span></a>
-    <button type="button" data-open-finder>{% icon "search" 22 %}<span>Rechercher</span></button>
+    <a href="{% url 'shop:category' 'abonnements' %}"{% if category.slug == 'abonnements' or product.category.slug == 'abonnements' %} aria-current="page"{% endif %}>{% icon "crown" 22 %}<span>Offres</span></a>
+    <button type="button" data-open-finder>{% icon "search" 22 %}<span>Chercher</span></button>
     {% if user.is_staff %}
     <a href="{% url 'shop:manage' %}"{% if here == 'manage' or here == 'manage_order' %} aria-current="page"{% endif %}>{% icon "gear" 22 %}<span>Gestion</span><span class="pulse-badge" data-pulse hidden></span></a>
     {% else %}

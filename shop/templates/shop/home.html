@@ -5,20 +5,24 @@
 
 {% block content %}
 {% if show_welcome %}
-<div class="welcome" id="welcome" role="dialog" aria-label="Bienvenue chez Hakimi Shop">
-  <span class="welcome__band welcome__band--1" aria-hidden="true"></span>
-  <span class="welcome__band welcome__band--2" aria-hidden="true"></span>
-  <span class="welcome__band welcome__band--3" aria-hidden="true"></span>
-  <div class="welcome__inner">
-    <img class="welcome__logo" src="{% static 'img/logo-720.webp' %}" alt="" width="160" height="160">
-    <p class="welcome__hello">{% if user.is_authenticated %}Bon retour {{ user.first_name|default:user.username }}, bienvenue chez{% else %}Bienvenue chez{% endif %}</p>
-    <p class="welcome__word" aria-label="Hakimi Shop">
+<div class="intro" id="welcome" role="dialog" aria-label="Bienvenue chez Hakimi Shop" data-force="{% if force_welcome %}1{% else %}0{% endif %}">
+  <div class="intro__bg" aria-hidden="true"><span class="intro__blob intro__blob--1"></span><span class="intro__blob intro__blob--2"></span><span class="intro__blob intro__blob--3"></span><span class="intro__grain"></span></div>
+  <span class="intro__rays" aria-hidden="true"></span>
+  {% if spotlight %}<div class="intro__fan" aria-hidden="true">{% for p in spotlight|slice:":5" %}<img src="{{ p.thumb_url }}" alt="" width="480" height="720" style="--k:{{ forloop.counter0 }}">{% endfor %}</div>{% endif %}
+  <div class="intro__core">
+    <div class="intro__mark">
+      <svg class="intro__ring" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="introGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b78ff"/><stop offset="1" stop-color="#ffc43d"/></linearGradient></defs><circle cx="60" cy="60" r="57" pathLength="360"/></svg>
+      <img class="intro__logo" src="{% static 'img/logo-720.webp' %}" alt="" width="160" height="160">
+    </div>
+    <p class="intro__hello">{% if user.is_authenticated %}Bon retour {{ user.first_name|default:user.username }}, bienvenue chez{% else %}Bienvenue chez{% endif %}</p>
+    <p class="intro__word" aria-label="Hakimi Shop">
       <span aria-hidden="true">{% for ch in "Hakimi" %}<i style="--i:{{ forloop.counter }}">{{ ch }}</i>{% endfor %}</span>
       <span class="gold" aria-hidden="true">{% for ch in "Shop" %}<i style="--i:{{ forloop.counter|add:6 }}">{{ ch }}</i>{% endfor %}</span>
     </p>
-    <p class="welcome__tag">Tout ce que tu aimes, au même endroit.</p>
+    <p class="intro__tag">Tout ce que tu aimes, au même endroit.</p>
+    <div class="intro__bar" aria-hidden="true"><i></i></div>
   </div>
-  <button class="welcome__skip" id="skipWelcome" type="button">Entrer dans la boutique</button>
+  <button class="intro__skip" id="skipWelcome" type="button">Entrer dans la boutique{% icon "arrow" 16 %}</button>
 </div>
 {% endif %}
 

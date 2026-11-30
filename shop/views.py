@@ -27,7 +27,9 @@ def _products():
 
 
 def home(request):
-    show_welcome = request.session.pop("show_welcome", False) or not request.session.get("welcomed")
+    # intro animée : à la première visite (le navigateur s'en souvient), ou quand on la redemande
+    force_welcome = request.session.pop("show_welcome", False)
+    show_welcome = force_welcome or not request.session.get("welcomed")
     request.session["welcomed"] = True
     categories = Category.objects.filter(is_active=True).annotate(n=Count("products", filter=Q(products__is_active=True)))
     featured = _products().filter(is_featured=True)[:12]
@@ -37,7 +39,7 @@ def home(request):
     return render(
         request,
         "shop/home.html",
-        {"categories": categories, "featured": featured, "show_welcome": show_welcome, "spotlight": spotlight,
+        {"categories": categories, "featured": featured, "show_welcome": show_welcome, "force_welcome": force_welcome, "spotlight": spotlight,
          "posters": posters, "universes": universes_with_products(posters)},
     )
 

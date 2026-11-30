@@ -59,8 +59,15 @@
   };
   addEventListener("scroll", sweep, { passive: true });
 
-  /* ============================================================ accueil animé */
-  const welcome = $("#welcome");
+  /* ============================================================ intro animée (première visite) */
+  let welcome = $("#welcome");
+  const local = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  if (welcome && local.get("hk-intro") && welcome.dataset.force !== "1") {
+    welcome.remove(); welcome = null; document.body.classList.remove("has-welcome");
+  }
   const afterWelcome = [];
   const endWelcome = () => {
     if (!welcome || welcome.classList.contains("is-done")) return;
@@ -69,15 +76,17 @@
       welcome.classList.add("is-gone");
       document.body.classList.remove("has-welcome");
       startReveals(); afterWelcome.forEach((f) => f());
-    }, reduce ? 0 : 620);
-    setTimeout(() => welcome.remove(), reduce ? 100 : 1400);
+    }, reduce ? 0 : 480);
+    setTimeout(() => welcome.remove(), reduce ? 100 : 1500);
   };
   if (welcome) {
+    local.set("hk-intro", "1");
     const skip = $("#skipWelcome");
     skip.addEventListener("click", endWelcome);
     skip.focus({ preventScroll: true });
     addEventListener("keydown", (e) => e.key === "Escape" && endWelcome());
-    setTimeout(endWelcome, reduce ? 700 : 3200);
+    welcome.addEventListener("click", (e) => { if (e.target === welcome) endWelcome(); });
+    setTimeout(endWelcome, reduce ? 700 : 4300);
   } else {
     startReveals();
   }
