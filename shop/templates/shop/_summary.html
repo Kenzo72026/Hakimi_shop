@@ -7,10 +7,10 @@
     {% if color %}
     {% if phone_model %}<div class="summary__row"><span>Modèle</span><b>{{ phone_model }}</b></div>{% endif %}
     <div class="summary__row"><span>Couleur</span><b class="summary__color"><i style="background:{{ color.swatch }}"></i>{{ color.name }}</b></div>
-    <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}En stock{% endif %}</b></div>
+    <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}Disponible{% endif %}</b></div>
     {% elif phone_model %}
     <div class="summary__row"><span>Modèle</span><b>{{ phone_model }}</b></div>
-    <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}En stock{% endif %}</b></div>
+    <div class="summary__row"><span>Livraison</span><b>{% if product.on_order %}Sur commande{% else %}Disponible{% endif %}</b></div>
     {% else %}
     <div class="summary__row"><span>Offre</span><b>{{ plan.label }}</b></div>
     <div class="summary__row"><span>Durée</span><b>{{ plan.get_period_display|capfirst }}</b></div>

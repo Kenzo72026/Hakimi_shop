@@ -282,7 +282,7 @@ class ShopTests(TestCase):
         self.assertEqual((order.phone_model, order.amount, order.color), ("iPhone 17", 1000, ""))
         msg = notifications.order_message_for_admin(order)
         self.assertIn("Modèle : *iPhone 17*", msg)
-        self.assertIn("Disponibilité : *En stock*", msg)
+        self.assertIn("Disponibilité : *Disponible*", msg)
         self.assertNotIn("http", msg)
 
     def test_cart_refuses_incompatible_iphone(self):
@@ -297,7 +297,7 @@ class ShopTests(TestCase):
     def test_coques_page_tabs_and_iphone_filter(self):
         url = reverse("shop:category", args=["coques"])
         page = self.client.get(url)
-        self.assertContains(page, "En stock")
+        self.assertContains(page, "Disponibles")
         self.assertContains(page, "Sur commande")
         self.assertContains(page, "Coque Money cartoon")
         only17 = self.client.get(url + "?type=stock&iphone=iPhone+17")

@@ -27,7 +27,7 @@
             <button class="cstage__zoom" type="button" data-zoom="{{ product.hd_url }}" aria-label="Agrandir la photo de {{ product.name }}" data-cursor="Zoom">
               <img class="cstage__img is-on" src="{{ product.hd_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high" decoding="async">
             </button>
-            <span class="cstage__name" aria-hidden="true"><i class="cstage__stock"></i>En stock</span>
+            <span class="cstage__name" aria-hidden="true"><i class="cstage__stock"></i>Disponible</span>
             <span class="cstage__count" aria-hidden="true">{{ product.compatible_models|phones_label }}</span>
           </div>
         {% elif product.poster_url %}
@@ -78,7 +78,7 @@
             <div class="mgrid is-on" aria-label="iPhone compatibles">
               {% for m in product.compatible_models %}{% include "shop/_mcard.html" with m=m k=forloop.counter0 %}{% endfor %}
             </div>
-            <p class="model__help">Cette coque est en stock pour {{ product.compatible_models|phones_label }}. Un autre iPhone ? <a href="{% url 'shop:category' 'coques' %}?type=commande">Voyez les coques sur commande</a>, faites pour tous les modèles.</p>
+            <p class="model__help">Cette coque est disponible pour {{ product.compatible_models|phones_label }}. Un autre iPhone ? <a href="{% url 'shop:category' 'coques' %}?type=commande">Voyez les coques sur commande</a>, faites pour tous les modèles.</p>
             <p class="model__error" id="modelError" role="alert" hidden>Choisissez le modèle de votre iPhone pour continuer.</p>
           </div>
           {% else %}
@@ -103,7 +103,7 @@
           <input type="radio" name="plan" value="{{ plan.id }}" data-url="{% url 'shop:checkout_method' plan.id %}" data-price="{{ plan.price|fdj }}" checked hidden>
           <div class="oneprice">
             <span class="oneprice__amount"><b>{{ plan.price|fdj }}</b> FDJ</span>
-            <span class="oneprice__note">{% if product.active_colors %}Même prix pour toutes les couleurs{% else %}<span class="oneprice__stock"></span>En stock, disponible tout de suite{% endif %}</span>
+            <span class="oneprice__note">{% if product.active_colors %}Même prix pour toutes les couleurs{% else %}<span class="oneprice__stock"></span>Disponible tout de suite{% endif %}</span>
           </div>
           {% endwith %}
           {% else %}
@@ -135,7 +135,7 @@
             <button type="button" class="btn btn--gold btn--lg btn--block" id="addBtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="add-label">Ajouter au panier</span> <span id="orderPrice"></span></button>
             <button type="submit" class="btn btn--ghost btn--lg btn--block" id="orderBtn">Commander maintenant{% icon "arrow" 20 %}</button>
           </div>
-          <p class="secure-note">{% icon "lock" 16 %}<span>{% if product.on_order %}Article commandé pour vous : le délai de livraison vous est indiqué sur WhatsApp. {% elif product.in_stock %}Coque en stock : on vous indique sur WhatsApp comment la récupérer. {% endif %}Ajoutez plusieurs articles au panier et commandez tout en une fois : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
+          <p class="secure-note">{% icon "lock" 16 %}<span>{% if product.on_order %}Article commandé pour vous : le délai de livraison vous est indiqué sur WhatsApp. {% elif product.in_stock %}Coque disponible : on vous indique sur WhatsApp comment la récupérer. {% endif %}Ajoutez plusieurs articles au panier et commandez tout en une fois : la commande part sur notre WhatsApp, rien n'est payé sur le site.</span></p>
         </form>
         {% else %}
         <div class="ask" data-reveal style="--i:3">
@@ -150,7 +150,7 @@
 
         <div class="assure" data-reveal style="--i:4">
           {% if product.in_stock %}
-          <div><b>En stock</b>Disponible tout de suite</div>
+          <div><b>Disponible</b>Prête à partir tout de suite</div>
           <div><b>{{ product.compatible_models|phones_label }}</b>Les iPhone compatibles</div>
           {% elif product.on_order %}
           <div><b>Sur commande</b>Délai de livraison indiqué sur WhatsApp</div>

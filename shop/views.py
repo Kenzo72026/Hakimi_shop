@@ -130,7 +130,7 @@ def _coques_context(request, products):
 
     tabs = [
         {"label": "Tout", "count": len(stock_all) + len(order_all), "url": url(type=""), "on": not kind},
-        {"label": "En stock", "count": len(stock_all), "url": url(type="stock"), "on": kind == "stock"},
+        {"label": "Disponibles", "count": len(stock_all), "url": url(type="stock"), "on": kind == "stock"},
         {"label": "Sur commande", "count": len(order_all), "url": url(type="commande", iphone=""), "on": kind == "commande"},
     ]
     chips = [{"name": m, "short": m.replace("iPhone ", ""), "url": url(iphone=m, type=kind if kind != "commande" else ""), "on": m == iphone,

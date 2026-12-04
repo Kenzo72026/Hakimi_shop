@@ -102,7 +102,7 @@ COQUES = [
      [("Rose", "#f472b6", ""), ("Bleu", "#60a5fa", ""), ("Violet", "#7e1f5c", "")]),
 ]
 
-# Coques EN STOCK : une photo, un prix, et les iPhone pour lesquels elles existent
+# Coques DISPONIBLES : une photo, un prix, et les iPhone pour lesquels elles existent
 # (clé de la photo, nom, accroche, prix, iPhone compatibles, couleur d'accent)
 DISPO = [
     ("masque-mat-15", "Coque mat « Bonhomme masqué »", "Finition mate noire, boutons rouges", 1000, ["iPhone 15"], "#ef4444"),
@@ -152,7 +152,7 @@ ANNOUNCEMENTS = [
     ("⚽", "FotMob+ toute l'année pour 1 500 FDJ", "fotmob-plus"),
     ("👻", "Snapchat+ : 2 000 FDJ l'année seulement", "snapchat-plus"),
     ("💎", "CapCut Ultra 8 000 FDJ au lieu de 10 000 FDJ", "capcut-ultra"),
-    ("✅", "Coques en stock dès 1 000 FDJ : iPhone 15, 16, 17 et 18", "coque-masque-mat-15"),
+    ("✅", "Coques disponibles dès 1 000 FDJ : iPhone 15, 16, 17 et 18", "coque-masque-mat-15"),
     ("⏳", "Pour bientôt : de nouveaux arrivages de coques arrivent", None),
     ("📱", "Nouveau : coques MagSafe dès 2 000 FDJ, jusqu'à 6 couleurs", "coque-magsafe-bicolore"),
     ("🌸", "Coque porte-carte fleurie avec dragonne : 2 500 FDJ", "coque-porte-carte-fleurie"),
@@ -218,9 +218,9 @@ class Command(BaseCommand):
                 Product,
                 slug=f"coque-{key}",
                 defaults=dict(category=cats["coques"], name=name, tagline=tagline, color=color, color2="#0b1020",
-                              poster_static=f"img/coques/dispo/{key}.webp", on_order=False, badge="En stock",
+                              poster_static=f"img/coques/dispo/{key}.webp", on_order=False, badge="Disponible",
                               phone_models="\n".join(models), order=10 + i,
-                              features="\n".join(["En stock : disponible tout de suite", "Compatible " + ", ".join(models)])),
+                              features="\n".join(["Disponible tout de suite", "Compatible " + ", ".join(models)])),
             )
             if created or reset:
                 put(Plan, product=prod, label="Coque", defaults=dict(period="unique", price=price, highlight=True, order=0))
@@ -243,6 +243,14 @@ class Command(BaseCommand):
                 defaults=dict(name=name, subtitle=sub, logo_static="img/" + logo, color=color, order=i,
                               merchant_number="77 17 19 23", account_name="Hakimi Shop"),
             )
+
+        # vocabulaire : « disponible » (et non « en stock »), y compris sur ce qui existe déjà
+        Product.objects.filter(badge="En stock").update(badge="Disponible")
+        for prod in Product.objects.filter(features__startswith="En stock : disponible tout de suite"):
+            prod.features = prod.features.replace("En stock : disponible tout de suite", "Disponible tout de suite", 1)
+            prod.save(update_fields=["features"])
+        Announcement.objects.filter(text__startswith="Coques en stock dès").update(
+            text="Coques disponibles dès 1 000 FDJ : iPhone 15, 16, 17 et 18")
 
         if reset:
             Announcement.objects.all().delete()

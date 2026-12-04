@@ -59,7 +59,7 @@
       <a class="hx__slide{% if forloop.first %} is-on{% elif forloop.counter == 2 %} is-next{% elif forloop.last %} is-prev{% endif %}" href="{{ p.get_absolute_url }}" style="--accent:{{ p.color }}" data-accent="{{ p.color }}" aria-label="{{ p.name }}{% if p.min_price and not p.price_on_request %}, dès {{ p.min_price|fdj }} FDJ{% endif %}">
         <span class="hx__poster"><img src="{{ p.thumb2x_url }}" alt="" width="960" height="1440"{% if not forloop.first %} loading="lazy"{% endif %} decoding="async"></span>
         <span class="hx__tag" aria-hidden="true"><i>{{ p.name|first }}</i><span><small>{{ p.name }}</small><b>{% if p.min_price and not p.price_on_request %}{{ p.min_price|fdj }} <span>FDJ</span>{% else %}Sur demande{% endif %}</b></span></span>
-        <span class="hx__chip" aria-hidden="true">{% icon "check" 15 "2.6" %}{% if p.active_colors %}{{ p.active_colors|length }} couleurs au choix{% elif p.in_stock %}En stock{% else %}Activé le jour même{% endif %}</span>
+        <span class="hx__chip" aria-hidden="true">{% icon "check" 15 "2.6" %}{% if p.active_colors %}{{ p.active_colors|length }} couleurs au choix{% elif p.in_stock %}Disponible{% else %}Activé le jour même{% endif %}</span>
       </a>
       {% endfor %}
       <div class="hx__ctrl">
@@ -105,16 +105,16 @@
   </div>
 </section>
 
-{# ============================================================ 2a. coques en stock #}
+{# ============================================================ 2a. coques disponibles #}
 {% if stock %}
 <section class="stock-sec tone-white sheet pad" aria-labelledby="stockTitle">
   <div class="wrap">
     <div class="head">
       <div>
-        <p class="kicker" data-reveal><span class="live-dot" aria-hidden="true"></span>En stock · Prêtes à partir</p>
+        <p class="kicker" data-reveal><span class="live-dot" aria-hidden="true"></span>Disponibles · Prêtes à partir</p>
         <h2 class="title split" id="stockTitle">Coques disponibles maintenant</h2>
       </div>
-      <a class="arrow-link" href="{% url 'shop:category' 'coques' %}?type=stock" data-reveal>Les {{ stock|length }} coques en stock<span>{% icon "arrow" 20 %}</span></a>
+      <a class="arrow-link" href="{% url 'shop:category' 'coques' %}?type=stock" data-reveal>Les {{ stock|length }} coques disponibles<span>{% icon "arrow" 20 %}</span></a>
     </div>
     {% if stock_models %}
     <div class="mybar mybar--home" data-reveal>
@@ -224,7 +224,7 @@
   <div class="wrap shelf__head">
     <p class="kicker" data-reveal>Le catalogue</p>
     <h2 class="title split" id="shelfTitle">Abonnements et coques, un seul endroit</h2>
-    <p class="lead" data-reveal style="--i:2">{{ posters|length }} abonnements, {{ stock|length }} coques en stock et {{ cases|length }} modèles de coques sur commande. Tous les prix sont en FDJ, sans frais cachés.</p>
+    <p class="lead" data-reveal style="--i:2">{{ posters|length }} abonnements, {{ stock|length }} coques disponibles et {{ cases|length }} modèles de coques sur commande. Tous les prix sont en FDJ, sans frais cachés.</p>
     <div class="hx__cta" data-reveal style="--i:3">
       <a class="btn btn--gold btn--lg" href="{% url 'shop:category' 'abonnements' %}">Parcourir le catalogue{% icon "arrow" 20 %}</a>
     </div>

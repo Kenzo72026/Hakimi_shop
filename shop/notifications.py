@@ -34,9 +34,9 @@ def site_base(request=None):
 
 
 def _stock_tag(it):
-    """Pour les coques : précise si l'article est en stock ou à commander."""
+    """Pour les coques : précise si l'article est disponible ou à commander."""
     if it.product and it.product.needs_phone_model:
-        return " (sur commande)" if it.product.on_order else " (en stock)"
+        return " (sur commande)" if it.product.on_order else " (disponible)"
     return ""
 
 
@@ -69,7 +69,7 @@ def order_message_for_admin(order, base=None):
         if it.color:
             lines.append(f"🎨 Couleur : *{it.color}*")
         if it.product and it.product.needs_phone_model:
-            lines.append(f"🚚 Disponibilité : *{'Sur commande' if it.product.on_order else 'En stock'}*")
+            lines.append(f"🚚 Disponibilité : *{'Sur commande' if it.product.on_order else 'Disponible'}*")
         lines.append(f"💰 Prix : *{fdj(order.amount)}*")
     lines += [
         f"💳 Je paie avec : *{method}*",

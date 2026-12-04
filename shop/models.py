@@ -91,7 +91,7 @@ class Product(models.Model):
     price_on_request = models.BooleanField("Prix sur demande", default=False)
     on_order = models.BooleanField("Sur commande", default=False, help_text="Article commandé pour le client (délai de livraison)")
     phone_models = models.TextField("iPhone compatibles", blank=True,
-                                    help_text="Coques en stock : un modèle par ligne (ex. iPhone 16 Pro). Vide = tous les iPhone.")
+                                    help_text="Coques disponibles : un modèle par ligne (ex. iPhone 16 Pro). Vide = tous les iPhone.")
     is_featured = models.BooleanField("En vedette", default=False)
     is_active = models.BooleanField("Actif", default=True)
     order = models.PositiveIntegerField("Ordre", default=0)

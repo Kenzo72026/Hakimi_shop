@@ -15,7 +15,7 @@
       </div>
       <div class="pagehead__stats" data-reveal style="--i:3">
         <div><b data-count="{{ products|length }}">{{ products|length }}</b><span>produit{{ products|length|pluralize }}</span></div>
-        {% if coques %}<div><b data-count="{{ stock_count }}">{{ stock_count }}</b><span>en stock</span></div>{% else %}<div><b>7/7</b><span>sur WhatsApp</span></div>{% endif %}
+        {% if coques %}<div><b data-count="{{ stock_count }}">{{ stock_count }}</b><span>disponibles</span></div>{% else %}<div><b>7/7</b><span>sur WhatsApp</span></div>{% endif %}
       </div>
     </div>
   </div>
@@ -47,7 +47,7 @@
         <span class="mybar__label">{% icon "case" 15 %}Mon iPhone</span>
         <div class="mybar__chips">
           <a class="mychip{% if not iphone %} is-on{% endif %}" href="{{ clear_iphone }}">Tous</a>
-          {% for c in model_chips %}<a class="mychip{% if c.on %} is-on{% endif %}" href="{{ c.url }}" title="{{ c.name }} : {{ c.count }} coque{{ c.count|pluralize }} en stock">{{ c.short }}</a>{% endfor %}
+          {% for c in model_chips %}<a class="mychip{% if c.on %} is-on{% endif %}" href="{{ c.url }}" title="{{ c.name }} : {{ c.count }} coque{{ c.count|pluralize }} disponible{{ c.count|pluralize }}">{{ c.short }}</a>{% endfor %}
         </div>
       </div>
       {% endif %}
@@ -59,7 +59,7 @@
       {% if stock_list %}
       <section class="csec" id="en-stock" aria-labelledby="stockTitle">
         <div class="csec__head">
-          <h2 id="stockTitle"><span class="csec__dot csec__dot--stock"></span>En stock<small>{{ stock_list|length }}</small></h2>
+          <h2 id="stockTitle"><span class="csec__dot csec__dot--stock"></span>Disponibles<small>{{ stock_list|length }}</small></h2>
           <p>{% if iphone %}Les coques prêtes à partir pour votre {{ iphone }}.{% else %}Prêtes à partir : touchez celle qui va avec votre iPhone.{% endif %}</p>
         </div>
         <div class="grid">{% for p in stock_list %}{% include "shop/_product_card.html" %}{% endfor %}</div>
@@ -67,7 +67,7 @@
       {% elif iphone or kind == "stock" %}
       <div class="empty" data-reveal>
         <span class="empty__icon">{% icon "case" 34 %}</span>
-        <h2>Pas de coque en stock{% if iphone %} pour votre {{ iphone }}{% endif %}</h2>
+        <h2>Pas de coque disponible{% if iphone %} pour votre {{ iphone }}{% endif %}</h2>
         <p>Pas de panique : on peut vous la commander, dans la couleur de votre choix, pour n'importe quel iPhone.</p>
         <div class="empty__btns">
           <a class="btn" href="?type=commande">Voir les coques sur commande{% icon "arrow" 18 %}</a>
