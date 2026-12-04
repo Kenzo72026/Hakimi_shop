@@ -15,7 +15,7 @@
         <ul class="cart__list">
           {% for it in items %}
           <li class="cline" data-reveal style="--i:{{ forloop.counter0 }};--accent:{{ it.product.color }}">
-            <a class="cline__media{% if it.color %} cline__media--case{% endif %}" href="{{ it.product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            <a class="cline__media{% if it.model %} cline__media--case{% endif %}" href="{{ it.product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
               {% if it.image %}<img src="{{ it.image }}" alt="" width="96" height="120" loading="lazy">{% else %}<span>{{ it.product.initial }}</span>{% endif %}
             </a>
             <div class="cline__info">

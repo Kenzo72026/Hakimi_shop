@@ -1,8 +1,12 @@
+from itertools import zip_longest
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.conf import settings
 from django.db.models import Count, Prefetch, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,8 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import cart, notifications
 from .forms import CustomRequestForm, LoginForm, SignupForm, TrackForm
-from .models import IPHONE_MODELS, Category, CustomRequest, Order, OrderItem, PaymentMethod, Plan, Product
-from .models import IPHONE_MODEL_NAMES
+from .models import IPHONE_MODEL_NAMES, IPHONE_MODELS, Arrival, Category, CustomRequest, Order, OrderItem, PaymentMethod, Plan, Product
 from .universes import BY_KEY as UNIVERSE_BY_KEY
 from .universes import with_products as universes_with_products
 from .utils import rate_limited
@@ -44,18 +47,34 @@ def home(request):
     categories = Category.objects.filter(is_active=True).annotate(n=Count("products", filter=Q(products__is_active=True)))
     featured = _products().filter(is_featured=True)[:12]
     posters = list(_products().filter(category__slug="abonnements").exclude(poster_static="", poster="").order_by("order"))
-    cases = list(_products().filter(category__slug="coques").exclude(poster_static="", poster="").order_by("order"))
+    coques = _products().filter(category__slug="coques").exclude(poster_static="", poster="").order_by("order")
+    cases = [p for p in coques if p.on_order]  # coques sur commande (plusieurs couleurs)
+    stock = [p for p in coques if not p.on_order]  # coques en stock (un iPhone précis)
     # la vitrine : les abonnements en vedette, avec des coques glissées entre eux
-    subs = ([p for p in posters if p.is_featured] + [p for p in posters if not p.is_featured])[:6]
-    spotlight = subs[:2] + cases[:1] + subs[2:4] + cases[1:2] + subs[4:6] + cases[2:3]
-    # l'étagère animée : abonnements et coques mélangés
-    shelf = [x for pair in zip(posters, cases + [None] * len(posters)) for x in pair if x]
+    subs = ([p for p in posters if p.is_featured] + [p for p in posters if not p.is_featured])[:5]
+    spotlight = subs[:2] + cases[:1] + subs[2:4] + stock[:1] + subs[4:5] + cases[1:2] + stock[1:2]
+    # l'étagère animée : abonnements, coques sur commande et coques en stock mélangés
+    shelf = [x for group in zip_longest(posters, cases, stock) for x in group if x]
+    # les iPhone pour lesquels on a des coques en stock
+    stock_models = [m for m in IPHONE_MODEL_NAMES if any(m in p.compatible_models for p in stock)]
+    arrivals = list(Arrival.objects.filter(is_active=True))
     return render(
         request,
         "shop/home.html",
         {"categories": categories, "featured": featured, "show_welcome": show_welcome, "force_welcome": force_welcome, "spotlight": spotlight,
-         "posters": posters, "cases": cases, "shelf": shelf, "universes": universes_with_products(posters)},
+         "posters": posters, "cases": cases, "stock": stock, "stock_models": stock_models, "arrivals": arrivals, "shelf": shelf, "universes": universes_with_products(posters)},
     )
+
+
+def soon(request):
+    """Pour bientôt : tout ce qui va arriver."""
+    arrivals = list(Arrival.objects.filter(is_active=True))
+    for a in arrivals:
+        a.wa = notifications.wa_link(
+            settings.SHOP_ADMIN_WHATSAPP,
+            f"Bonjour Hakimi Shop, je suis intéressé par « {a.title} ». Pouvez-vous me prévenir dès son arrivée ?\nMon téléphone : ",
+        )
+    return render(request, "shop/soon.html", {"arrivals": arrivals})
 
 
 def welcome(request):
@@ -82,11 +101,47 @@ def category(request, slug):
         priced.sort(key=lambda p: p.min_price, reverse=sort == "-prix")
         products = priced + others
     sorts = [("", "Populaires"), ("prix", "Prix croissant"), ("-prix", "Prix décroissant")]
-    return render(
-        request,
-        "shop/category.html",
-        {"category": cat, "products": products, "q": q, "sort": sort, "sorts": sorts, "universe": universe},
-    )
+    ctx = {"category": cat, "products": products, "q": q, "sort": sort, "sorts": sorts, "universe": universe}
+    if cat.slug == "coques":
+        ctx.update(_coques_context(request, products))
+    return render(request, "shop/category.html", ctx)
+
+
+def _coques_context(request, products):
+    """Rubrique Coques : coques en stock / sur commande, et filtre « Mon iPhone »."""
+    stock_all = [p for p in products if not p.on_order]
+    order_all = [p for p in products if p.on_order]
+    kind = request.GET.get("type", "")
+    kind = kind if kind in ("stock", "commande") else ""
+    iphone = request.GET.get("iphone", "")
+    models_with_stock = [m for m in IPHONE_MODEL_NAMES if any(m in p.compatible_models for p in stock_all)]
+    iphone = iphone if iphone in models_with_stock else ""
+    stock = [p for p in stock_all if not iphone or iphone in p.compatible_models]
+    keep = {k: v for k, v in (request.GET.items()) if k in ("q", "tri", "u") and v}
+
+    def url(**kw):
+        params = {**keep, **{k: v for k, v in {"type": kind, "iphone": iphone}.items() if v}}
+        for k, v in kw.items():
+            if v:
+                params[k] = v
+            else:
+                params.pop(k, None)
+        return "?" + urlencode(params) if params else request.path
+
+    tabs = [
+        {"label": "Tout", "count": len(stock_all) + len(order_all), "url": url(type=""), "on": not kind},
+        {"label": "En stock", "count": len(stock_all), "url": url(type="stock"), "on": kind == "stock"},
+        {"label": "Sur commande", "count": len(order_all), "url": url(type="commande", iphone=""), "on": kind == "commande"},
+    ]
+    chips = [{"name": m, "short": m.replace("iPhone ", ""), "url": url(iphone=m, type=kind if kind != "commande" else ""), "on": m == iphone,
+              "count": sum(1 for p in stock_all if m in p.compatible_models)} for m in models_with_stock]
+    return {
+        "coques": True, "kind": kind, "iphone": iphone, "tabs": tabs, "model_chips": chips, "clear_iphone": url(iphone=""),
+        "stock_list": [] if kind == "commande" else stock,
+        "order_list": [] if (kind == "stock" or iphone) else order_all,
+        "stock_count": len(stock_all),
+        "keep": urlencode({k: v for k, v in {"type": kind, "iphone": iphone}.items() if v}),
+    }
 
 
 def search(request):
@@ -134,7 +189,7 @@ def checkout_method(request, plan_id):
     methods = PaymentMethod.objects.filter(is_active=True)
     color = _pick_color(plan.product, request.GET.get("couleur"))
     phone_model = request.GET.get("modele", "")
-    if plan.product.needs_phone_model and phone_model not in IPHONE_MODEL_NAMES:
+    if plan.product.needs_phone_model and phone_model not in plan.product.allowed_models:
         messages.error(request, "Choisissez d'abord le modèle de votre iPhone.")
         return redirect(plan.product.get_absolute_url() + "#modele")
     return render(request, "shop/checkout_method.html", {"plan": plan, "product": plan.product, "methods": methods,
@@ -152,7 +207,7 @@ def checkout_send(request, plan_id, method_slug):
         messages.error(request, RATE_MSG)
         return redirect("shop:checkout_method", plan_id=plan.id)
     phone_model = request.POST.get("modele", "")
-    if plan.product.needs_phone_model and phone_model not in IPHONE_MODEL_NAMES:
+    if plan.product.needs_phone_model and phone_model not in plan.product.allowed_models:
         messages.error(request, "Choisissez d'abord le modèle de votre iPhone.")
         return redirect(plan.product.get_absolute_url() + "#modele")
     user = request.user if request.user.is_authenticated else None

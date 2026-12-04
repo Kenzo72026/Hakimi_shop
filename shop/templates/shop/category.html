@@ -15,7 +15,7 @@
       </div>
       <div class="pagehead__stats" data-reveal style="--i:3">
         <div><b data-count="{{ products|length }}">{{ products|length }}</b><span>produit{{ products|length|pluralize }}</span></div>
-        <div><b>7/7</b><span>sur WhatsApp</span></div>
+        {% if coques %}<div><b data-count="{{ stock_count }}">{{ stock_count }}</b><span>en stock</span></div>{% else %}<div><b>7/7</b><span>sur WhatsApp</span></div>{% endif %}
       </div>
     </div>
   </div>
@@ -30,15 +30,75 @@
         <input id="catFilter" type="search" name="q" value="{{ q }}" placeholder="Chercher dans {{ category.name|lower }}">
         {% if sort %}<input type="hidden" name="tri" value="{{ sort }}">{% endif %}
         {% if universe %}<input type="hidden" name="u" value="{{ universe.key }}">{% endif %}
+        {% if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}{% if iphone %}<input type="hidden" name="iphone" value="{{ iphone }}">{% endif %}
       </form>
       <nav class="chips" aria-label="Trier les produits">
-        {% for k, v in sorts %}<a class="chip" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if universe %}u={{ universe.key }}&amp;{% endif %}tri={{ k }}"{% if sort == k %} aria-current="true"{% endif %}>{{ v }}</a>{% endfor %}
+        {% for k, v in sorts %}<a class="chip" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if universe %}u={{ universe.key }}&amp;{% endif %}tri={{ k }}{% if keep %}&amp;{{ keep }}{% endif %}"{% if sort == k %} aria-current="true"{% endif %}>{{ v }}</a>{% endfor %}
         {% if universe %}<a class="chip" href="{{ category.get_absolute_url }}">Tous les abonnements ×</a>{% endif %}
       </nav>
     </div>
+    {% if coques %}
+    <div class="cfilters" data-reveal>
+      <div class="seg" role="tablist" aria-label="Disponibilité">
+        {% for t in tabs %}<a class="seg__opt{% if t.on %} is-on{% endif %}" href="{{ t.url }}" role="tab" aria-selected="{% if t.on %}true{% else %}false{% endif %}">{{ t.label }}<small>{{ t.count }}</small></a>{% endfor %}
+      </div>
+      {% if model_chips and kind != "commande" %}
+      <div class="mybar">
+        <span class="mybar__label">{% icon "case" 15 %}Mon iPhone</span>
+        <div class="mybar__chips">
+          <a class="mychip{% if not iphone %} is-on{% endif %}" href="{{ clear_iphone }}">Tous</a>
+          {% for c in model_chips %}<a class="mychip{% if c.on %} is-on{% endif %}" href="{{ c.url }}" title="{{ c.name }} : {{ c.count }} coque{{ c.count|pluralize }} en stock">{{ c.short }}</a>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if q %}<p class="result-count">{{ products|length }} résultat{{ products|length|pluralize }} pour « {{ q }} ». <a href="{{ category.get_absolute_url }}">Tout afficher</a></p>{% endif %}
 
-    {% if products %}
+    {% if coques %}
+      {% if stock_list %}
+      <section class="csec" id="en-stock" aria-labelledby="stockTitle">
+        <div class="csec__head">
+          <h2 id="stockTitle"><span class="csec__dot csec__dot--stock"></span>En stock<small>{{ stock_list|length }}</small></h2>
+          <p>{% if iphone %}Les coques prêtes à partir pour votre {{ iphone }}.{% else %}Prêtes à partir : touchez celle qui va avec votre iPhone.{% endif %}</p>
+        </div>
+        <div class="grid">{% for p in stock_list %}{% include "shop/_product_card.html" %}{% endfor %}</div>
+      </section>
+      {% elif iphone or kind == "stock" %}
+      <div class="empty" data-reveal>
+        <span class="empty__icon">{% icon "case" 34 %}</span>
+        <h2>Pas de coque en stock{% if iphone %} pour votre {{ iphone }}{% endif %}</h2>
+        <p>Pas de panique : on peut vous la commander, dans la couleur de votre choix, pour n'importe quel iPhone.</p>
+        <div class="empty__btns">
+          <a class="btn" href="?type=commande">Voir les coques sur commande{% icon "arrow" 18 %}</a>
+          <a class="btn btn--wa" target="_blank" rel="noopener" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop, avez-vous une coque pour mon iPhone ?'|urlencode }}">{% icon "whatsapp" 18 %}Demander sur WhatsApp</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if order_list %}
+      <section class="csec" id="sur-commande" aria-labelledby="orderTitle">
+        <div class="csec__head">
+          <h2 id="orderTitle"><span class="csec__dot csec__dot--order"></span>Sur commande<small>{{ order_list|length }}</small></h2>
+          <p>Commandées pour vous, dans la couleur de votre choix, pour tous les iPhone.</p>
+        </div>
+        <div class="grid">{% for p in order_list %}{% include "shop/_product_card.html" %}{% endfor %}</div>
+      </section>
+      {% endif %}
+      {% if not stock_list and not order_list and not iphone and kind != "stock" %}
+      <div class="empty" data-reveal>
+        <span class="empty__icon">{% icon "search" 34 %}</span>
+        <h2>Aucune coque{% if q %} pour « {{ q }} »{% endif %}</h2>
+        <p>Dites-nous ce que vous cherchez : on vous répond avec un prix sur WhatsApp.</p>
+        <div class="empty__btns"><a class="btn" href="{{ category.get_absolute_url }}">Voir toutes les coques</a></div>
+      </div>
+      {% endif %}
+      <div class="cta cta--slim tone-gold" data-reveal>
+        <div class="cta__inner">
+          <div><h2>Une coque que vous ne voyez pas ?</h2><p>Regardez les nouveautés qui arrivent, ou envoyez-nous une photo.</p></div>
+          <a class="btn" href="{% url 'shop:soon' %}">Voir ce qui arrive{% icon "arrow" 18 %}</a>
+        </div>
+      </div>
+    {% elif products %}
     <div class="grid">
       {% for p in products %}{% include "shop/_product_card.html" %}{% endfor %}
     </div>

@@ -4,7 +4,7 @@ Chaque ligne : une offre (plan), et pour les coques la couleur et le modèle d'i
 Les prix ne sont jamais stockés ici : ils sont relus en base à chaque affichage,
 pour que le total corresponde toujours aux prix du catalogue.
 """
-from .models import IPHONE_MODEL_NAMES, Plan
+from .models import Plan
 
 KEY = "cart"
 MAX_LINES = 30
@@ -56,7 +56,7 @@ def validate(plan, color, model):
         return "Ce produit est sur demande : écrivez-nous sur WhatsApp."
     if product.active_colors and not color:
         return "Choisissez une couleur."
-    if product.needs_phone_model and model not in IPHONE_MODEL_NAMES:
+    if product.needs_phone_model and model not in product.allowed_models:
         return "Choisissez le modèle de votre iPhone."
     return None
 

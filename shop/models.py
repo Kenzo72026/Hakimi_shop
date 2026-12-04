@@ -90,6 +90,8 @@ class Product(models.Model):
     promo_text = models.CharField("Texte promo", max_length=220, blank=True)
     price_on_request = models.BooleanField("Prix sur demande", default=False)
     on_order = models.BooleanField("Sur commande", default=False, help_text="Article commandé pour le client (délai de livraison)")
+    phone_models = models.TextField("iPhone compatibles", blank=True,
+                                    help_text="Coques en stock : un modèle par ligne (ex. iPhone 16 Pro). Vide = tous les iPhone.")
     is_featured = models.BooleanField("En vedette", default=False)
     is_active = models.BooleanField("Actif", default=True)
     order = models.PositiveIntegerField("Ordre", default=0)
@@ -155,6 +157,20 @@ class Product(models.Model):
     @property
     def feature_list(self):
         return [f.strip() for f in self.features.splitlines() if f.strip()]
+
+    @property
+    def compatible_models(self):
+        """Les iPhone pour lesquels cette coque existe (liste vide = tous)."""
+        return [m.strip() for m in self.phone_models.splitlines() if m.strip()]
+
+    @property
+    def allowed_models(self):
+        return self.compatible_models or IPHONE_MODEL_NAMES
+
+    @property
+    def in_stock(self):
+        """Coque déjà disponible (par opposition à une coque commandée pour le client)."""
+        return self.category.slug == "coques" and not self.on_order
 
     @property
     def needs_phone_model(self):
@@ -428,6 +444,40 @@ class OrderItem(models.Model):
         if self.phone_model or self.color:  # coques : le modèle et la couleur suffisent
             return ", ".join(x for x in [self.phone_model, self.color] if x)
         return self.plan_label
+
+
+class Arrival(models.Model):
+    """Rubrique « Pour bientôt » : les nouveautés annoncées (affiches « Nouvel arrivage »)."""
+
+    title = models.CharField("Titre", max_length=120)
+    caption = models.TextField("Texte", blank=True)
+    image = models.ImageField("Affiche", upload_to="arrivages/", blank=True)
+    image_static = models.CharField("Affiche statique", max_length=200, blank=True)
+    badge = models.CharField("Badge", max_length=30, default="Bientôt")
+    eta = models.CharField("Date prévue", max_length=60, blank=True, help_text="ex: Fin décembre, Dans 2 semaines")
+    is_active = models.BooleanField("Affichée", default=True)
+    order = models.PositiveIntegerField("Ordre", default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "-created_at"]
+        verbose_name = "Nouveauté à venir"
+        verbose_name_plural = "Pour bientôt (nouveautés)"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def image_url(self):
+        if self.image:
+            return self.image.url
+        return static(self.image_static) if self.image_static else ""
+
+    @property
+    def thumb_url(self):
+        if self.image:
+            return self.image.url
+        return static(self.image_static.replace(".webp", "-sm.webp")) if self.image_static else ""
 
 
 class CustomRequest(models.Model):

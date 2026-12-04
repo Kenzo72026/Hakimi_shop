@@ -14,6 +14,15 @@ def fdj(value):
 
 
 @register.filter
+def phones_label(models):
+    """["iPhone 17 Pro Max", "iPhone 18 Pro Max"] -> « iPhone 17 Pro Max, 18 Pro Max »."""
+    models = list(models)
+    if not models:
+        return ""
+    return ", ".join([models[0]] + [m.replace("iPhone ", "") for m in models[1:]])
+
+
+@register.filter
 def split_words(value):
     return str(value).split()
 
@@ -35,6 +44,7 @@ ICONS = {
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     "shield": '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
     "bolt": '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    "bell": '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     "wallet": '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19v4"/><path d="M3 7.5V18a2 2 0 0 0 2 2h15V9H5.5A2.5 2.5 0 0 1 3 7.5z"/><circle cx="16" cy="14.5" r="1.3"/>',
     "chat": '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>',

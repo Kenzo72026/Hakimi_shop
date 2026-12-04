@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from . import notifications
-from .models import Announcement, Category, CustomRequest, Order, PaymentMethod, Plan, Product, ProductColor
+from .models import Announcement, Arrival, Category, CustomRequest, Order, PaymentMethod, Plan, Product, ProductColor
 
 
 @admin.register(Category)
@@ -34,9 +34,9 @@ class ColorInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("thumb", "name", "category", "min_price_display", "is_featured", "is_active", "order")
+    list_display = ("thumb", "name", "category", "min_price_display", "on_order", "is_featured", "is_active", "order")
     list_display_links = ("thumb", "name")
-    list_editable = ("is_featured", "is_active", "order")
+    list_editable = ("on_order", "is_featured", "is_active", "order")
     list_filter = ("category", "is_active", "is_featured", "on_order", "price_on_request")
     search_fields = ("name", "tagline")
     prepopulated_fields = {"slug": ("name",)}
@@ -127,3 +127,16 @@ class CustomRequestAdmin(admin.ModelAdmin):
 class AnnouncementAdmin(admin.ModelAdmin):
     list_display = ("emoji", "text", "product", "is_active", "order")
     list_editable = ("is_active", "order")
+
+
+@admin.register(Arrival)
+class ArrivalAdmin(admin.ModelAdmin):
+    list_display = ("thumb", "title", "badge", "eta", "is_active", "order")
+    list_display_links = ("thumb", "title")
+    list_editable = ("is_active", "order")
+
+    @admin.display(description="")
+    def thumb(self, obj):
+        if obj.image_url:
+            return format_html('<img src="{}" style="height:48px;border-radius:6px">', obj.thumb_url)
+        return ""

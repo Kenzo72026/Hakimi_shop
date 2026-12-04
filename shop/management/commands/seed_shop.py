@@ -7,7 +7,7 @@ Sans --reset, les modifications faites dans l'admin (prix, numéros…) ne sont 
 """
 from django.core.management.base import BaseCommand
 
-from shop.models import Announcement, Category, PaymentMethod, Plan, Product, ProductColor
+from shop.models import Announcement, Arrival, Category, PaymentMethod, Plan, Product, ProductColor
 
 P = "img/posters/"
 
@@ -102,6 +102,32 @@ COQUES = [
      [("Rose", "#f472b6", ""), ("Bleu", "#60a5fa", ""), ("Violet", "#7e1f5c", "")]),
 ]
 
+# Coques EN STOCK : une photo, un prix, et les iPhone pour lesquels elles existent
+# (clé de la photo, nom, accroche, prix, iPhone compatibles, couleur d'accent)
+DISPO = [
+    ("masque-mat-15", "Coque mat « Bonhomme masqué »", "Finition mate noire, boutons rouges", 1000, ["iPhone 15"], "#ef4444"),
+    ("money-cartoon-15-pro", "Coque Money cartoon", "Dollars et dessin pop, contour métal", 1000, ["iPhone 15 Pro"], "#eab308"),
+    ("no-money-15-pro-max", "Coque « No Money No Funk »", "Transparente, graffiti et dollars", 1000, ["iPhone 15 Pro Max"], "#dc2626"),
+    ("texturee-noire-16-17", "Coque noire texturée", "Toucher tissé, sobre et élégante", 1000, ["iPhone 16", "iPhone 17"], "#71717a"),
+    ("daim-go-left-16-pro-max", "Coque daim « Go Left »", "Effet daim beige, inscription noire", 1000, ["iPhone 16 Pro Max"], "#a8795a"),
+    ("marguerites-17", "Coque marguerites", "Transparente, fleurs fraîches", 1000, ["iPhone 17"], "#facc15"),
+    ("daim-coeurs-16-pro", "Coque daim cœurs", "Effet daim beige, cœurs noirs", 1500, ["iPhone 16 Pro"], "#c08457"),
+    ("singes-16", "Coque singes rigolos", "Collage délirant, contour rose", 1500, ["iPhone 16"], "#f472b6"),
+    ("leopard-paillete-17-18-pro-max", "Coque léopard pailletée", "Motif léopard bordeaux à paillettes", 1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"], "#9d174d"),
+    ("knit-magsafe-17-18-pro-max", "Coque Knit MagSafe verte", "Tissu côtelé, compatible MagSafe", 1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"], "#0f766e"),
+    ("good-person-15-pro", "Coque « Good Person »", "Bonhomme au gobelet, contour noir renforcé", 2000, ["iPhone 15 Pro"], "#78716c"),
+    ("porte-carte-fleurs-17-pro-max", "Coque porte-carte fleurs", "Poche à carte orange et dragonne", 2000, ["iPhone 17 Pro Max"], "#ea580c"),
+    ("fleurs-bleues-17-18-pro", "Coque fleurs bleues et porte-clé", "Transparente, motif floral et breloque", 2000, ["iPhone 17 Pro", "iPhone 18 Pro"], "#3b82f6"),
+]
+
+# « Pour bientôt » : les affiches de nouveaux arrivages
+ARRIVALS = [
+    ("Nouvel arrivage : fleurs bleues et breloques", "Pour iPhone 12 à 16 et Samsung S25 Ultra. Écrivez-nous votre modèle : on vous prévient dès que ça arrive.", "arrivage-1"),
+    ("Nouvel arrivage : dentelle, léopard et MagSafe", "De l'iPhone 11 à l'iPhone 18 Pro Max, et Samsung S26 Ultra. Dites-nous lequel vous plaît.", "arrivage-2"),
+    ("Nouvel arrivage : cow print et MagSafe coloré", "Pour iPhone 12 Pro jusqu'à l'iPhone 18 Pro Max. Réservez la vôtre sur WhatsApp.", "arrivage-3"),
+    ("Nouvel arrivage : football et graffiti", "Pour iPhone 16, 16 Pro, 16 Pro Max et 17. Les stocks seront limités.", "arrivage-4"),
+]
+
 REMOVED = [
     "disney-plus", "apple-tv-plus", "microsoft-365", "tidal", "xbox-game-pass", "playstation-plus", "canva-pro",
     "youtube-premium", "iphone",
@@ -126,6 +152,8 @@ ANNOUNCEMENTS = [
     ("⚽", "FotMob+ toute l'année pour 1 500 FDJ", "fotmob-plus"),
     ("👻", "Snapchat+ : 2 000 FDJ l'année seulement", "snapchat-plus"),
     ("💎", "CapCut Ultra 8 000 FDJ au lieu de 10 000 FDJ", "capcut-ultra"),
+    ("✅", "Coques en stock dès 1 000 FDJ : iPhone 15, 16, 17 et 18", "coque-masque-mat-15"),
+    ("⏳", "Pour bientôt : de nouveaux arrivages de coques arrivent", None),
     ("📱", "Nouveau : coques MagSafe dès 2 000 FDJ, jusqu'à 6 couleurs", "coque-magsafe-bicolore"),
     ("🌸", "Coque porte-carte fleurie avec dragonne : 2 500 FDJ", "coque-porte-carte-fleurie"),
     ("💧", "Coque gel transparente à seulement 1 500 FDJ", "coque-gel-transparente"),
@@ -184,6 +212,21 @@ class Command(BaseCommand):
             for j, (cname, hex1, hex2) in enumerate(colors, 1):
                 put(ProductColor, product=prod, name=cname,
                     defaults=dict(hex=hex1, hex2=hex2, image_static=f"img/coques/{slug}/{j}.webp", order=j))
+
+        for i, (key, name, tagline, price, models, color) in enumerate(DISPO):
+            prod, created = put(
+                Product,
+                slug=f"coque-{key}",
+                defaults=dict(category=cats["coques"], name=name, tagline=tagline, color=color, color2="#0b1020",
+                              poster_static=f"img/coques/dispo/{key}.webp", on_order=False, badge="En stock",
+                              phone_models="\n".join(models), order=10 + i,
+                              features="\n".join(["En stock : disponible tout de suite", "Compatible " + ", ".join(models)])),
+            )
+            if created or reset:
+                put(Plan, product=prod, label="Coque", defaults=dict(period="unique", price=price, highlight=True, order=0))
+
+        for i, (title, caption, key) in enumerate(ARRIVALS):
+            put(Arrival, title=title, defaults=dict(caption=caption, image_static=f"img/arrivages/{key}.webp", order=i))
 
         # ancienne description des coques (créée avant l'arrivée des coques sur commande)
         Category.objects.filter(slug="coques", description__startswith="Coques, verres trempés").update(

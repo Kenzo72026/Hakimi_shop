@@ -11,7 +11,7 @@ from django.urls import reverse
 from PIL import Image
 
 from . import notifications
-from .models import Order, PaymentMethod, Plan, Product
+from .models import Arrival, Order, PaymentMethod, Plan, Product
 from .utils import normalize_phone
 
 TMP = tempfile.mkdtemp()
@@ -207,7 +207,7 @@ class ShopTests(TestCase):
         self.assertNotContains(self.client.get(self.plan.product.get_absolute_url()), 'name="modele"')
 
     def test_case_prices_per_folder(self):
-        prices = {p.slug: p.min_price for p in Product.objects.filter(category__slug="coques")}
+        prices = {p.slug: p.min_price for p in Product.objects.filter(category__slug="coques", on_order=True)}
         self.assertEqual(prices, {"coque-magsafe-bicolore": 2000, "coque-magsafe-cristal": 2000,
                                   "coque-porte-carte-fleurie": 2500, "coque-gel-transparente": 1500})
 
@@ -237,7 +237,7 @@ class ShopTests(TestCase):
         order = Order.objects.get()
         self.assertEqual((order.amount, order.item_count, order.items.count()), (4700, 3, 2))
         msg = notifications.order_message_for_admin(order)
-        for part in ["*Spotify Premium*", "*Coque gel transparente* × 2", "iPhone 14, Bleu : 3 000 FDJ", "Total : *4 700 FDJ*", "Waafi"]:
+        for part in ["*Spotify Premium*", "*Coque gel transparente* × 2", "iPhone 14, Bleu (sur commande) : 3 000 FDJ", "Total : *4 700 FDJ*", "Waafi"]:
             self.assertIn(part, msg)
         self.assertNotIn("http", msg)
         self.assertEqual(self.client.get(reverse("shop:cart")).context["count"], 0)  # panier vidé
@@ -251,6 +251,76 @@ class ShopTests(TestCase):
         self.client.post(upd, {"ligne": 0, "action": "retirer"})
         self.client.post(reverse("shop:cart_checkout", args=["waafi"]))
         self.assertEqual(Order.objects.count(), 0)
+
+
+    # ------------------------------------------------------------ coques en stock
+    def test_stock_cases_prices_and_models(self):
+        stock = Product.objects.filter(category__slug="coques", on_order=False)
+        self.assertEqual(stock.count(), 13)
+        prices = {p.slug: (p.min_price, p.compatible_models) for p in stock}
+        self.assertEqual(prices["coque-money-cartoon-15-pro"], (1000, ["iPhone 15 Pro"]))
+        self.assertEqual(prices["coque-texturee-noire-16-17"], (1000, ["iPhone 16", "iPhone 17"]))
+        self.assertEqual(prices["coque-knit-magsafe-17-18-pro-max"], (1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"]))
+        self.assertEqual(prices["coque-fleurs-bleues-17-18-pro"], (2000, ["iPhone 17 Pro", "iPhone 18 Pro"]))
+        self.assertTrue(all(p.in_stock and not p.on_order for p in stock))
+
+    def test_stock_case_only_for_its_iphone(self):
+        prod = Product.objects.get(slug="coque-texturee-noire-16-17")
+        plan = prod.active_plans[0]
+        page = self.client.get(prod.get_absolute_url())
+        self.assertContains(page, 'data-model="iPhone 16"')
+        self.assertContains(page, 'data-model="iPhone 17"')
+        self.assertNotContains(page, 'data-model="iPhone 15 Pro"')
+        url = reverse("shop:checkout_method", args=[plan.id])
+        # un iPhone qui n'est pas compatible : renvoyé à la page de la coque
+        self.assertRedirects(self.client.get(url + "?modele=iPhone+15+Pro"), prod.get_absolute_url() + "#modele", fetch_redirect_response=False)
+        send = reverse("shop:checkout_send", args=[plan.id, self.method.slug])
+        self.client.post(send, {"modele": "iPhone 15 Pro"})
+        self.assertEqual(Order.objects.count(), 0)
+        self.client.post(send, {"modele": "iPhone 17"})
+        order = Order.objects.get()
+        self.assertEqual((order.phone_model, order.amount, order.color), ("iPhone 17", 1000, ""))
+        msg = notifications.order_message_for_admin(order)
+        self.assertIn("Modèle : *iPhone 17*", msg)
+        self.assertIn("Disponibilité : *En stock*", msg)
+        self.assertNotIn("http", msg)
+
+    def test_cart_refuses_incompatible_iphone(self):
+        prod = Product.objects.get(slug="coque-money-cartoon-15-pro")
+        plan = prod.active_plans[0]
+        add = reverse("shop:cart_add")
+        bad = self.client.post(add, {"plan": plan.id, "modele": "iPhone 17"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(bad.status_code, 400)
+        ok = self.client.post(add, {"plan": plan.id, "modele": "iPhone 15 Pro"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(ok.json()["count"], 1)
+
+    def test_coques_page_tabs_and_iphone_filter(self):
+        url = reverse("shop:category", args=["coques"])
+        page = self.client.get(url)
+        self.assertContains(page, "En stock")
+        self.assertContains(page, "Sur commande")
+        self.assertContains(page, "Coque Money cartoon")
+        only17 = self.client.get(url + "?type=stock&iphone=iPhone+17")
+        names = [p.slug for p in only17.context["stock_list"]]
+        self.assertEqual(sorted(names), ["coque-marguerites-17", "coque-texturee-noire-16-17"])
+        self.assertEqual(only17.context["order_list"], [])
+        self.assertEqual(self.client.get(url + "?type=commande").context["stock_list"], [])
+        # un iPhone sans coque en stock : on le dit, sans erreur
+        self.assertEqual(self.client.get(url + "?iphone=iPhone+7").status_code, 200)
+
+    # ------------------------------------------------------------ pour bientôt
+    def test_soon_page_and_homepage_teaser(self):
+        self.assertEqual(Arrival.objects.count(), 4)
+        page = self.client.get(reverse("shop:soon"))
+        self.assertContains(page, "Pour bientôt")
+        self.assertContains(page, "Me prévenir sur WhatsApp")
+        self.assertContains(page, "img/arrivages/arrivage-1.webp")
+        self.assertContains(page, "wa.me/")
+        home = self.client.get(reverse("shop:home"))
+        self.assertContains(home, "Ce qui arrive bientôt")
+        self.assertContains(home, "Coques disponibles maintenant")
+        Arrival.objects.update(is_active=False)
+        self.assertContains(self.client.get(reverse("shop:soon")), "Rien d")
 
 
 class PhoneTests(TestCase):

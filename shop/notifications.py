@@ -33,6 +33,13 @@ def site_base(request=None):
     return ""
 
 
+def _stock_tag(it):
+    """Pour les coques : précise si l'article est en stock ou à commander."""
+    if it.product and it.product.needs_phone_model:
+        return " (sur commande)" if it.product.on_order else " (en stock)"
+    return ""
+
+
 NUMS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
 
 
@@ -50,7 +57,7 @@ def order_message_for_admin(order, base=None):
             num = NUMS[i] if i < len(NUMS) else f"{i + 1}."
             qty = f" × {it.quantity}" if it.quantity > 1 else ""
             lines.append(f"{num} *{it.product_name}*{qty}")
-            lines.append(f"      {it.details} : {fdj(it.total)}")
+            lines.append(f"      {it.details}{_stock_tag(it)} : {fdj(it.total)}")
         lines += ["", f"🛍️ Articles : {order.item_count}", f"💰 Total : *{fdj(order.amount)}*"]
     else:
         it = items[0]
@@ -61,6 +68,8 @@ def order_message_for_admin(order, base=None):
             lines.append(f"📱 Modèle : *{it.phone_model}*")
         if it.color:
             lines.append(f"🎨 Couleur : *{it.color}*")
+        if it.product and it.product.needs_phone_model:
+            lines.append(f"🚚 Disponibilité : *{'Sur commande' if it.product.on_order else 'En stock'}*")
         lines.append(f"💰 Prix : *{fdj(order.amount)}*")
     lines += [
         f"💳 Je paie avec : *{method}*",

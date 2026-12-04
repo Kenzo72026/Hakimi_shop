@@ -1,0 +1,5 @@
+{% load shop_tags %}<button type="button" class="mcard{% if 'Pro' in m %} mcard--pro{% endif %}{% if 'Max' in m or 'Plus' in m %} mcard--big{% endif %}{% if 'mini' in m or 'SE' in m or m == 'iPhone 8' or m == 'iPhone 7' %} mcard--small{% endif %}" data-model="{{ m }}" aria-pressed="false" style="--k:{{ k }}">
+  <span class="mcard__phone" aria-hidden="true"><i></i></span>
+  <span class="mcard__name"><small>iPhone</small>{{ m|cut:"iPhone " }}</span>
+  <span class="mcard__ok" aria-hidden="true">{% icon "check" 12 "3" %}</span>
+</button>

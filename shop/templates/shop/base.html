@@ -49,6 +49,7 @@
         {% for c in nav_categories %}
           <a href="{{ c.get_absolute_url }}"{% if category.slug == c.slug or product.category.slug == c.slug %} aria-current="page"{% endif %}>{{ c.name }}</a>
         {% endfor %}
+        <a class="nav__soon" href="{% url 'shop:soon' %}"{% if here == 'soon' %} aria-current="page"{% endif %}>Pour bientôt<span class="nav__new" aria-hidden="true"></span></a>
         <a href="{% url 'shop:track' %}"{% if here == 'track' %} aria-current="page"{% endif %}>Suivre ma commande</a>
         <a href="{% url 'shop:custom_request' %}"{% if here == 'custom_request' %} aria-current="page"{% endif %} data-wide>Demander un produit</a>
       </nav>
@@ -72,6 +73,7 @@
     <a href="{% url 'shop:home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>{% icon "home" 22 %}<span>Accueil</span></a>
     <a href="{% url 'shop:category' 'abonnements' %}"{% if category.slug == 'abonnements' or product.category.slug == 'abonnements' %} aria-current="page"{% endif %}>{% icon "crown" 22 %}<span>Offres</span></a>
     <a href="{% url 'shop:category' 'coques' %}"{% if category.slug == 'coques' or product.category.slug == 'coques' %} aria-current="page"{% endif %}>{% icon "case" 22 %}<span>Coques</span></a>
+    <a href="{% url 'shop:soon' %}"{% if here == 'soon' %} aria-current="page"{% endif %}>{% icon "clock" 22 %}<span>Bientôt</span></a>
     {% if user.is_staff %}
     <a href="{% url 'shop:manage' %}"{% if here == 'manage' or here == 'manage_order' %} aria-current="page"{% endif %}>{% icon "gear" 22 %}<span>Gestion</span><span class="pulse-badge" data-pulse hidden></span></a>
     {% else %}
@@ -103,6 +105,7 @@
         <div class="footer__col">
           <h2 class="footer__h">Boutique</h2>
           {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}
+          <a href="{% url 'shop:soon' %}">Pour bientôt</a>
           <a href="{% url 'shop:custom_request' %}">Demander un produit</a>
         </div>
         <div class="footer__col">

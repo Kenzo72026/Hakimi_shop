@@ -1,0 +1,51 @@
+{% extends "shop/base.html" %}
+{% load static shop_tags %}
+{% block title %}Pour bientôt · Nouveaux arrivages · Hakimi Shop{% endblock %}
+{% block description %}Les prochains arrivages de coques de téléphone chez Hakimi Shop : repérez votre modèle, on vous prévient dès son arrivée.{% endblock %}
+{% block content %}
+{% include "shop/_band.html" with photo="cat-coques" title="Pour bientôt" lead="Tout ce qui arrive chez Hakimi Shop. Repérez votre modèle : on vous prévient dès qu'il est là." crumb="Pour bientôt" %}
+<section class="soonpage tone-light sheet after-band">
+  <div class="wrap">
+    <ol class="soon-steps" data-reveal>
+      <li><span class="soon-steps__n">1</span><div><b>Repérez votre modèle</b><small>Touchez une affiche pour l'agrandir.</small></div></li>
+      <li><span class="soon-steps__n">2</span><div><b>Écrivez-nous votre iPhone</b><small>Un seul bouton, le message est déjà prêt.</small></div></li>
+      <li><span class="soon-steps__n">3</span><div><b>On vous prévient</b><small>Dès l'arrivée, sur WhatsApp.</small></div></li>
+    </ol>
+
+    {% if arrivals %}
+    <div class="arrs">
+      {% for a in arrivals %}
+      <article class="arr" data-reveal="scale" style="--i:{{ forloop.counter0 }}">
+        <button class="arr__img" type="button" data-zoom="{{ a.image_url }}" aria-label="Agrandir l'affiche : {{ a.title }}" data-cursor="Zoom">
+          <img src="{{ a.image_url }}" alt="Affiche : {{ a.title }}" width="1080" height="1080" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" decoding="async">
+          <span class="arr__badge"><i></i>{{ a.badge }}</span>
+          <span class="arr__zoom">{% icon "zoom" 16 %}Agrandir</span>
+        </button>
+        <div class="arr__body">
+          <h2>{{ a.title }}</h2>
+          {% if a.eta %}<p class="arr__eta">{% icon "clock" 15 %}{{ a.eta }}</p>{% endif %}
+          {% if a.caption %}<p class="arr__caption">{{ a.caption }}</p>{% endif %}
+          <a class="btn btn--wa" href="{{ a.wa }}" target="_blank" rel="noopener">{% icon "whatsapp" 18 %}Me prévenir sur WhatsApp</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty" data-reveal>
+      <span class="empty__icon">{% icon "clock" 34 %}</span>
+      <h2>Rien d'annoncé pour le moment</h2>
+      <p>De nouveaux arrivages sont toujours en préparation. Écrivez-nous pour être prévenu.</p>
+      <div class="empty__btns"><a class="btn btn--wa" target="_blank" rel="noopener" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop, prévenez-moi des nouveautés.'|urlencode }}">{% icon "whatsapp" 18 %}Être prévenu</a></div>
+    </div>
+    {% endif %}
+
+    <div class="cta cta--slim tone-gold" data-reveal>
+      <div class="cta__inner">
+        <div><h2>Restez branchés</h2><p>Les nouveautés sont aussi annoncées en premier sur nos statuts WhatsApp. En attendant, voyez ce qui est déjà en stock.</p></div>
+        <a class="btn" href="{% url 'shop:category' 'coques' %}?type=stock">Coques en stock{% icon "arrow" 18 %}</a>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Affiche agrandie"><button class="lightbox__close" type="button" aria-label="Fermer">×</button><img alt=""></div>
+{% endblock %}

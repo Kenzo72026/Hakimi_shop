@@ -361,6 +361,7 @@
         if (picked) { picked.textContent = c.dataset.model; picked.classList.remove("is-pop"); void picked.offsetWidth; picked.classList.add("is-pop"); }
         modelError.hidden = true; modelBox.classList.remove("is-error"); modelBox.classList.add("is-set");
       }));
+      if (modelBox.dataset.preselect && cards.length === 1) cards[0].click();
     }
     const target = () => {
       const r = current(); if (!r || !modelOk()) return null;
@@ -377,7 +378,7 @@
     const addBtn = $("#addBtn"), added = $("#added");
     const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; };
     const flyToCart = () => {
-      const src = $("#colorStage .cstage__img.is-on") || $(".product__poster img");
+      const src = $(".cstage__img.is-on") || $(".product__poster img");
       const dest = $$("[data-cart-count]").map((b) => b.parentElement).find(visible);
       if (!src || !dest || reduce) return;
       const a = src.getBoundingClientRect(), d = dest.getBoundingClientRect();
