@@ -108,7 +108,7 @@ DISPO = [
     ("masque-mat-15", "Coque mat « Bonhomme masqué »", "Finition mate noire, boutons rouges", 1000, ["iPhone 15"], "#ef4444"),
     ("money-cartoon-15-pro", "Coque Money cartoon", "Dollars et dessin pop, contour métal", 1000, ["iPhone 15 Pro"], "#eab308"),
     ("no-money-15-pro-max", "Coque « No Money No Funk »", "Transparente, graffiti et dollars", 1000, ["iPhone 15 Pro Max"], "#dc2626"),
-    ("texturee-noire-16-17", "Coque noire texturée", "Toucher tissé, sobre et élégante", 1000, ["iPhone 16", "iPhone 17"], "#71717a"),
+    ("texturee-noire-16-17", "Coque noire texturée", "Toucher tissé, sobre et élégante", 1000, ["iPhone 16"], "#71717a"),
     ("marguerites-17", "Coque marguerites", "Transparente, fleurs fraîches", 1000, ["iPhone 17"], "#facc15"),
     ("daim-coeurs-16-pro", "Coque daim cœurs", "Effet daim beige, cœurs noirs", 1500, ["iPhone 16 Pro"], "#c08457"),
     ("leopard-paillete-17-18-pro-max", "Coque léopard pailletée", "Motif léopard bordeaux à paillettes", 1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"], "#9d174d"),
@@ -242,6 +242,11 @@ class Command(BaseCommand):
                 defaults=dict(name=name, subtitle=sub, logo_static="img/" + logo, color=color, order=i,
                               merchant_number="77 17 19 23", account_name="Hakimi Shop"),
             )
+
+        # coque noire texturée : l'iPhone 17 a été acheté, il ne reste que l'iPhone 16
+        # (seulement si la liste n'a pas déjà été modifiée dans l'admin)
+        Product.objects.filter(slug="coque-texturee-noire-16-17", phone_models="iPhone 16\niPhone 17").update(
+            phone_models="iPhone 16", features="Disponible tout de suite\nCompatible iPhone 16")
 
         # vocabulaire : « disponible » (et non « en stock »), y compris sur ce qui existe déjà
         Product.objects.filter(badge="En stock").update(badge="Disponible")

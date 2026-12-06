@@ -261,17 +261,18 @@ class ShopTests(TestCase):
         self.assertFalse(stock.filter(slug__in=["coque-daim-go-left-16-pro-max", "coque-singes-16"]).exists())
         prices = {p.slug: (p.min_price, p.compatible_models) for p in stock}
         self.assertEqual(prices["coque-money-cartoon-15-pro"], (1000, ["iPhone 15 Pro"]))
-        self.assertEqual(prices["coque-texturee-noire-16-17"], (1000, ["iPhone 16", "iPhone 17"]))
+        # l'iPhone 17 a été acheté : il ne reste que l'iPhone 16
+        self.assertEqual(prices["coque-texturee-noire-16-17"], (1000, ["iPhone 16"]))
         self.assertEqual(prices["coque-knit-magsafe-17-18-pro-max"], (1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"]))
         self.assertEqual(prices["coque-fleurs-bleues-17-18-pro"], (2000, ["iPhone 17 Pro", "iPhone 18 Pro"]))
         self.assertTrue(all(p.in_stock and not p.on_order for p in stock))
 
     def test_stock_case_only_for_its_iphone(self):
-        prod = Product.objects.get(slug="coque-texturee-noire-16-17")
+        prod = Product.objects.get(slug="coque-knit-magsafe-17-18-pro-max")
         plan = prod.active_plans[0]
         page = self.client.get(prod.get_absolute_url())
-        self.assertContains(page, 'data-model="iPhone 16"')
-        self.assertContains(page, 'data-model="iPhone 17"')
+        self.assertContains(page, 'data-model="iPhone 17 Pro Max"')
+        self.assertContains(page, 'data-model="iPhone 18 Pro Max"')
         self.assertNotContains(page, 'data-model="iPhone 15 Pro"')
         url = reverse("shop:checkout_method", args=[plan.id])
         # un iPhone qui n'est pas compatible : renvoyé à la page de la coque
@@ -279,11 +280,11 @@ class ShopTests(TestCase):
         send = reverse("shop:checkout_send", args=[plan.id, self.method.slug])
         self.client.post(send, {"modele": "iPhone 15 Pro"})
         self.assertEqual(Order.objects.count(), 0)
-        self.client.post(send, {"modele": "iPhone 17"})
+        self.client.post(send, {"modele": "iPhone 17 Pro Max"})
         order = Order.objects.get()
-        self.assertEqual((order.phone_model, order.amount, order.color), ("iPhone 17", 1000, ""))
+        self.assertEqual((order.phone_model, order.amount, order.color), ("iPhone 17 Pro Max", 1500, ""))
         msg = notifications.order_message_for_admin(order)
-        self.assertIn("Modèle : *iPhone 17*", msg)
+        self.assertIn("Modèle : *iPhone 17 Pro Max*", msg)
         self.assertIn("Disponibilité : *Disponible*", msg)
         self.assertNotIn("http", msg)
 
@@ -304,8 +305,10 @@ class ShopTests(TestCase):
         self.assertContains(page, "Coque Money cartoon")
         only17 = self.client.get(url + "?type=stock&iphone=iPhone+17")
         names = [p.slug for p in only17.context["stock_list"]]
-        self.assertEqual(sorted(names), ["coque-marguerites-17", "coque-texturee-noire-16-17"])
+        self.assertEqual(sorted(names), ["coque-marguerites-17"])  # la noire texturée n'existe plus pour l'iPhone 17
         self.assertEqual(only17.context["order_list"], [])
+        only16 = self.client.get(url + "?type=stock&iphone=iPhone+16")
+        self.assertIn("coque-texturee-noire-16-17", [p.slug for p in only16.context["stock_list"]])
         self.assertEqual(self.client.get(url + "?type=commande").context["stock_list"], [])
         # un iPhone sans coque en stock : on le dit, sans erreur
         self.assertEqual(self.client.get(url + "?iphone=iPhone+7").status_code, 200)
