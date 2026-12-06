@@ -109,10 +109,8 @@ DISPO = [
     ("money-cartoon-15-pro", "Coque Money cartoon", "Dollars et dessin pop, contour métal", 1000, ["iPhone 15 Pro"], "#eab308"),
     ("no-money-15-pro-max", "Coque « No Money No Funk »", "Transparente, graffiti et dollars", 1000, ["iPhone 15 Pro Max"], "#dc2626"),
     ("texturee-noire-16-17", "Coque noire texturée", "Toucher tissé, sobre et élégante", 1000, ["iPhone 16", "iPhone 17"], "#71717a"),
-    ("daim-go-left-16-pro-max", "Coque daim « Go Left »", "Effet daim beige, inscription noire", 1000, ["iPhone 16 Pro Max"], "#a8795a"),
     ("marguerites-17", "Coque marguerites", "Transparente, fleurs fraîches", 1000, ["iPhone 17"], "#facc15"),
     ("daim-coeurs-16-pro", "Coque daim cœurs", "Effet daim beige, cœurs noirs", 1500, ["iPhone 16 Pro"], "#c08457"),
-    ("singes-16", "Coque singes rigolos", "Collage délirant, contour rose", 1500, ["iPhone 16"], "#f472b6"),
     ("leopard-paillete-17-18-pro-max", "Coque léopard pailletée", "Motif léopard bordeaux à paillettes", 1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"], "#9d174d"),
     ("knit-magsafe-17-18-pro-max", "Coque Knit MagSafe verte", "Tissu côtelé, compatible MagSafe", 1500, ["iPhone 17 Pro Max", "iPhone 18 Pro Max"], "#0f766e"),
     ("good-person-15-pro", "Coque « Good Person »", "Bonhomme au gobelet, contour noir renforcé", 2000, ["iPhone 15 Pro"], "#78716c"),
@@ -131,6 +129,7 @@ ARRIVALS = [
 REMOVED = [
     "disney-plus", "apple-tv-plus", "microsoft-365", "tidal", "xbox-game-pass", "playstation-plus", "canva-pro",
     "youtube-premium", "iphone",
+    "coque-daim-go-left-16-pro-max", "coque-singes-16",  # coques disponibles vendues
     "coque-iphone-silicone", "coque-samsung-antichoc", "coque-magsafe-transparente", "verre-trempe", "coque-personnalisee", "samsung-galaxy", "xiaomi-redmi", "ecouteurs", "chargeurs", "montres-connectees",
 ]
 

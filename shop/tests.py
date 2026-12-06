@@ -256,7 +256,9 @@ class ShopTests(TestCase):
     # ------------------------------------------------------------ coques en stock
     def test_stock_cases_prices_and_models(self):
         stock = Product.objects.filter(category__slug="coques", on_order=False)
-        self.assertEqual(stock.count(), 13)
+        self.assertEqual(stock.count(), 11)
+        # les coques vendues ne sont plus proposées
+        self.assertFalse(stock.filter(slug__in=["coque-daim-go-left-16-pro-max", "coque-singes-16"]).exists())
         prices = {p.slug: (p.min_price, p.compatible_models) for p in stock}
         self.assertEqual(prices["coque-money-cartoon-15-pro"], (1000, ["iPhone 15 Pro"]))
         self.assertEqual(prices["coque-texturee-noire-16-17"], (1000, ["iPhone 16", "iPhone 17"]))
