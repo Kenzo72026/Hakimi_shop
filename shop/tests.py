@@ -379,6 +379,7 @@ class ShopTests(TestCase):
         self.assertIn("Netflix Premium", sent[0]["content"])
         self.assertIn("/produit/netflix-premium/", sent[0]["content"])
         self.assertIn("Coque Money cartoon", sent[0]["content"])
+        self.assertIn("4 mois d'abonnement (3 mois offerts)", sent[0]["content"])  # les promos aussi
         self.assertNotIn("Go Left", sent[0]["content"])
         self.assertNotIn("cle-secrete", json.dumps(sent))
         self.assertEqual(sent[-1], {"role": "user", "content": "Quel est le meilleur abonnement pour regarder des séries en famille ?"})

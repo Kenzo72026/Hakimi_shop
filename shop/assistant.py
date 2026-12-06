@@ -69,6 +69,10 @@ def _plans_line(p):
     return " ; ".join(f"{pl.label} {_price(pl.price)} ({pl.get_period_display()})" for pl in p.active_plans) or "prix sur demande"
 
 
+def _promo(p):
+    return f" ; PROMO : {p.promo_text}" if p.promo_text else ""
+
+
 def knowledge():
     """Résumé du catalogue donné à l'IA (mis en mémoire quelques minutes)."""
     cached = cache.get("ai:knowledge")
@@ -80,11 +84,11 @@ def knowledge():
             if p.on_order:
                 colors = ", ".join(c.name for c in p.active_colors)
                 order.append(f"- {p.name} [{p.get_absolute_url()}] : {_plans_line(p)}"
-                             + (f" ; couleurs : {colors}" if colors else "") + " ; pour tous les iPhone")
+                             + (f" ; couleurs : {colors}" if colors else "") + " ; pour tous les iPhone" + _promo(p))
             else:
-                stock.append(f"- {p.name} [{p.get_absolute_url()}] : {_plans_line(p)} ; iPhone : {', '.join(p.compatible_models) or 'tous'}")
+                stock.append(f"- {p.name} [{p.get_absolute_url()}] : {_plans_line(p)} ; iPhone : {', '.join(p.compatible_models) or 'tous'}" + _promo(p))
         else:
-            subs.append(f"- {p.name} [{p.get_absolute_url()}] : {_plans_line(p)}")
+            subs.append(f"- {p.name} [{p.get_absolute_url()}] : {_plans_line(p)}" + _promo(p))
     soon = [a.title for a in Arrival.objects.filter(is_active=True)]
     pays = ", ".join(m.name for m in PaymentMethod.objects.filter(is_active=True))
     text = "\n".join([
