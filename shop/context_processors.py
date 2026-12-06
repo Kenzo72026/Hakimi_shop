@@ -13,7 +13,8 @@ def _asset_version():
     """Change dès que la feuille de style ou le script change : le navigateur recharge la bonne version."""
     base = settings.BASE_DIR / "static"
     try:
-        return int(max(os.path.getmtime(base / "css" / "style.css"), os.path.getmtime(base / "js" / "app.js")))
+        return int(max(os.path.getmtime(base / "css" / "style.css"), os.path.getmtime(base / "js" / "app.js"),
+                       os.path.getmtime(base / "js" / "assistant.js")))
     except OSError:
         return 1
 

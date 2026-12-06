@@ -1,3 +1,4 @@
+import json
 from itertools import zip_longest
 from urllib.parse import urlencode
 
@@ -14,6 +15,7 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
+from . import assistant as assistant_ai
 from . import cart, notifications
 from .forms import CustomRequestForm, LoginForm, SignupForm, TrackForm
 from .models import IPHONE_MODEL_NAMES, IPHONE_MODELS, Arrival, Category, CustomRequest, Order, OrderItem, PaymentMethod, Plan, Product
@@ -173,6 +175,24 @@ def suggest(request):
             ]
         }
     )
+
+
+@require_POST
+def assistant_chat(request):
+    """Assistant du site : reçoit la conversation (JSON), renvoie la réponse."""
+    if rate_limited(request, "assistant", limit=60, window=600):
+        return JsonResponse({"reply": "Vous écrivez très vite ! Patientez une minute ou " + assistant_ai._wa_md("écrivez-nous sur WhatsApp") + ".",
+                             "source": "limit"}, status=429)
+    try:
+        data = json.loads(request.body[:20000] or b"{}")
+    except ValueError:
+        return JsonResponse({"error": "Requête illisible."}, status=400)
+    history = assistant_ai.clean_history(data.get("messages") if isinstance(data, dict) else None)
+    if not history or history[-1]["role"] != "user":
+        return JsonResponse({"error": "Message vide."}, status=400)
+    reply, source = assistant_ai.answer(
+        history, ai_allowed=lambda: not rate_limited(request, "assistant-ai", limit=settings.AI_PER_IP, window=600))
+    return JsonResponse({"reply": reply, "source": source})
 
 
 def product(request, slug):

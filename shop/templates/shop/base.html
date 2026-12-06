@@ -138,6 +138,37 @@
   <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page">{% icon "up" 20 "2.4" %}</button>
   <a class="wa-float" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop'|urlencode }}" target="_blank" rel="noopener" aria-label="Écrire à Hakimi Shop sur WhatsApp">{% icon "whatsapp" 30 %}</a>
 
+  {% with here=request.resolver_match.url_name %}{% if here != 'manage' and here != 'manage_order' %}
+  <button class="bot-fab" id="botFab" type="button" aria-label="Ouvrir l'assistant Hakimi Shop" aria-expanded="false" aria-controls="botPanel">
+    {% icon "chat" 24 "2" %}<span class="bot-fab__label">Une question ?</span><span class="bot-fab__dot" aria-hidden="true"></span>
+  </button>
+  <div class="bot-veil" id="botVeil" hidden></div>
+  <section class="bot" id="botPanel" role="dialog" aria-label="Assistant Hakimi Shop" hidden>
+    <header class="bot__head">
+      <img src="{% static 'img/logo-96.webp' %}" alt="" width="42" height="42">
+      <div class="bot__who"><b>Assistant Hakimi</b><small><i aria-hidden="true"></i>En ligne, répond tout de suite</small></div>
+      <div class="bot__tools">
+        <a class="bot__wa" href="https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}?text={{ 'Bonjour Hakimi Shop, j\'ai une question.'|urlencode }}" target="_blank" rel="noopener" aria-label="Parler à une personne sur WhatsApp" title="Parler à une personne sur WhatsApp">{% icon "whatsapp" 20 %}</a>
+        <button class="bot__x" id="botClose" type="button" aria-label="Fermer l'assistant">{% icon "close" 20 %}</button>
+      </div>
+    </header>
+    <div class="bot__log" id="botLog" role="log" aria-live="polite" aria-label="Conversation avec l'assistant"></div>
+    <div class="bot__chips" id="botChips" aria-label="Questions fréquentes">
+      <button class="bot__chip" type="button">Comment commander ?</button>
+      <button class="bot__chip" type="button">Quels moyens de paiement ?</button>
+      <button class="bot__chip" type="button">Une coque pour mon iPhone</button>
+      <button class="bot__chip" type="button">Prix des abonnements</button>
+      <button class="bot__chip" type="button">Quel délai de livraison ?</button>
+    </div>
+    <form class="bot__form" id="botForm" autocomplete="off">
+      <label class="sr-only" for="botInput">Votre question</label>
+      <textarea id="botInput" rows="1" maxlength="500" placeholder="Posez votre question…" enterkeyhint="send"></textarea>
+      <button class="bot__send" type="submit" aria-label="Envoyer">{% icon "arrow" 20 "2.4" %}</button>
+    </form>
+    <p class="bot__note">Je peux me tromper. Pour valider une commande, passez par WhatsApp.</p>
+  </section>
+  {% endif %}{% endwith %}
+
   <div class="finder" id="finder" hidden role="dialog" aria-modal="true" aria-label="Rechercher un produit">
     <div class="finder__veil" data-close-finder></div>
     <div class="finder__box">
@@ -162,8 +193,9 @@
   {% endif %}
 
   <div class="added" id="added" role="status" aria-live="polite"><span class="added__ok" aria-hidden="true">{% icon "check" 18 "2.6" %}</span><span class="added__txt"><b id="addedName"></b>Ajouté au panier</span><a class="btn" href="{% url 'shop:cart' %}">Voir le panier</a></div>
-  <script>window.HK = {cartAddUrl: "{% url 'shop:cart_add' %}", pulseUrl: {% if user.is_staff %}"{% url 'shop:manage_pulse' %}"{% else %}null{% endif %}, suggestUrl: "{% url 'shop:suggest' %}", requestUrl: "{% url 'shop:custom_request' %}"};</script>
+  <script>window.HK = {cartAddUrl: "{% url 'shop:cart_add' %}", pulseUrl: {% if user.is_staff %}"{% url 'shop:manage_pulse' %}"{% else %}null{% endif %}, suggestUrl: "{% url 'shop:suggest' %}", requestUrl: "{% url 'shop:custom_request' %}", assistantUrl: "{% url 'shop:assistant' %}", csrf: "{{ csrf_token }}", wa: "https://wa.me/{{ SHOP_ADMIN_WHATSAPP }}"};</script>
   <script src="{% static 'js/app.js' %}?v={{ ASSET_V }}" defer></script>
+  <script src="{% static 'js/assistant.js' %}?v={{ ASSET_V }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -10,6 +10,7 @@ urlpatterns = [
     path("pour-bientot/", views.soon, name="soon"),
     path("recherche/", views.search, name="search"),
     path("recherche/suggestions.json", views.suggest, name="suggest"),
+    path("assistant/", views.assistant_chat, name="assistant"),
     path("rubrique/<slug:slug>/", views.category, name="category"),
     path("produit/<slug:slug>/", views.product, name="product"),
     path("commander/<int:plan_id>/", views.checkout_method, name="checkout_method"),

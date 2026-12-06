@@ -147,6 +147,18 @@ CALLMEBOT_APIKEY = env("CALLMEBOT_APIKEY", "")
 # Option 2 — WhatsApp Cloud API (Meta)
 WHATSAPP_CLOUD_TOKEN = env("WHATSAPP_CLOUD_TOKEN", "")
 WHATSAPP_CLOUD_PHONE_ID = env("WHATSAPP_CLOUD_PHONE_ID", "")
+# Assistant du site (IA). Toute API compatible OpenAI convient. Sans clé, il répond quand même
+# aux questions courantes et renvoie vers WhatsApp.
+#   Gemini (gratuit) : AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai  AI_MODEL=gemini-3.1-flash-lite
+#   Groq (gratuit)   : AI_BASE_URL=https://api.groq.com/openai/v1                           AI_MODEL=openai/gpt-oss-120b
+#   Grok (payant)    : AI_BASE_URL=https://api.x.ai/v1
+AI_API_KEY = env("AI_API_KEY", "")
+AI_BASE_URL = env("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
+AI_MODEL = env("AI_MODEL", "gemini-3.1-flash-lite")
+AI_TIMEOUT = int(env("AI_TIMEOUT", "20"))
+AI_DAILY_LIMIT = int(env("AI_DAILY_LIMIT", "300"))      # appels à l'IA par jour et par processus
+AI_PER_IP = int(env("AI_PER_IP", "12"))                 # appels à l'IA par visiteur et par 10 minutes
+
 # URL publique du site (pour mettre un lien vers la commande dans le message)
 SHOP_PUBLIC_URL = env("SHOP_PUBLIC_URL", f"https://{RENDER_HOST}" if RENDER_HOST else "")
 
