@@ -74,7 +74,7 @@ def soon(request):
     for a in arrivals:
         a.wa = notifications.wa_link(
             settings.SHOP_ADMIN_WHATSAPP,
-            f"Bonjour Hakimi Shop, je suis intéressé par « {a.title} ». Pouvez-vous me prévenir dès son arrivée ?\nMon téléphone : ",
+            f"Bonjour Hakimi Shop, je suis intéressé par « {a.title} ». Pouvez-vous me prévenir dès son arrivée ?",
         )
     return render(request, "shop/soon.html", {"arrivals": arrivals})
 

@@ -3,6 +3,7 @@ import json
 import shutil
 import tempfile
 from unittest import mock
+from urllib.parse import unquote
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -323,6 +324,10 @@ class ShopTests(TestCase):
         self.assertContains(page, "Me prévenir sur WhatsApp")
         self.assertContains(page, "img/arrivages/arrivage-1.webp")
         self.assertContains(page, "wa.me/")
+        # le message WhatsApp s'arrête à la question : plus de ligne « Mon téléphone » à compléter
+        wa = unquote(page.context["arrivals"][0].wa)
+        self.assertTrue(wa.endswith("Pouvez-vous me prévenir dès son arrivée ?"), wa)
+        self.assertNotIn("Mon téléphone", wa)
         home = self.client.get(reverse("shop:home"))
         self.assertContains(home, "Ce qui arrive bientôt")
         self.assertContains(home, "Coques disponibles maintenant")
